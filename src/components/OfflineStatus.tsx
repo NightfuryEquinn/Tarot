@@ -1,4 +1,5 @@
 "use client";
+import { cancelDialog, closeDialog } from "@/lib/dialogMotion";
 import {
   createContext,
   useContext,
@@ -145,7 +146,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   return (
     <OfflineContext.Provider value={{ status, offline, installed, act }}>
       {children}
-      <dialog
+      <dialog onCancel={cancelDialog}
         ref={help}
         className={dialogStyle}
         aria-labelledby="install-info-title"
@@ -153,7 +154,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         <button
           className={`${iconButton} absolute right-3 top-3`}
           aria-label={copy("Close installation information")}
-          onClick={() => help.current?.close()}
+          onClick={() => closeDialog(help.current)}
         >
           <Icon name="close" />
         </button>
@@ -181,7 +182,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
             "Your browser may remove saved data when storage is low or browsing data is cleared. Reopen online to download it again.",
           )}
         </p>
-        <button className={secondary} onClick={() => help.current?.close()}>
+        <button className={secondary} onClick={() => closeDialog(help.current)}>
           {copy("Got it")}
           <Icon name="check" size={16} />
         </button>

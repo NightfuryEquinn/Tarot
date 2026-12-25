@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './Language';
 import { localizedCards, getCard } from '@/lib/locale';
@@ -16,6 +16,7 @@ const eras = [
 
 export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
   const { locale, t } = useLanguage();
+  const results = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   useEffect(() => {
@@ -44,6 +45,11 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
     return (category === 'all' || card.arcana === category || card.suit === category) &&
       `${getCard(card.id,'en').name} ${getCard(card.id,'zh-CN').name} ${summary.en} ${summary['zh-CN']}`.toLowerCase().includes(query.trim().toLowerCase());
   });
+  useEffect(() => {
+    if (document.documentElement.dataset.reduced === "true") return;
+    const change = results.current?.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+    return () => change?.cancel();
+  }, [query, category]);
   return <main id="main" className={`${sectionWidth} py-12 sm:py-20`}>
     <section className="mx-auto max-w-3xl text-center">
       <p className={eyebrow}>{t('THE STORIES BEHIND THE SYMBOLS','符号背后的故事')}</p>
@@ -71,7 +77,7 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
         <div role="group" aria-label={t('Filter stories','筛选故事')} className="flex flex-wrap gap-2">{categories.map(([id,en,zh])=><button key={id} aria-pressed={category===id} onClick={()=>update(query,id)} className={`${secondary} ${category===id?'border-gold bg-gold/10 text-gold':''}`}>{t(en,zh)}</button>)}</div>
       </div>
       <p aria-live="polite" className="mb-6 text-sm text-muted">{t(`${filtered.length} stories to discover`,`${filtered.length} 个故事等待发现`)}</p>
-      <div className="grid gap-x-16 gap-y-12 sm:grid-cols-2">{filtered.map(card=><Link key={card.id} href={`/history/${card.id}/${suffix}`} className="group flex items-start gap-6 border-t border-line pt-5 transition-colors hover:border-gold/60">
+      <div ref={results} className="grid gap-x-16 gap-y-12 sm:grid-cols-2">{filtered.map(card=><Link key={card.id} href={`/history/${card.id}/${suffix}`} className="group flex items-start gap-6 border-t border-line pt-5 transition-colors hover:border-gold/60">
         <img src={card.image} alt="" width="90" height="150" loading="lazy" className="w-20 shrink-0 rounded-sm self-start"/>
         <div className="min-w-0"><h3 className="font-display text-2xl text-parchment group-hover:text-gold">{card.name}</h3><p className="mt-3 text-base leading-7 text-muted">{summaries.find(s=>s.id===card.id)![locale]}</p><span className="mt-4 block text-sm text-gold">{t('Read the story →','阅读故事 →')}</span></div>
       </Link>)}</div>

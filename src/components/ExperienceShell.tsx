@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { animate, stagger } from "animejs";
 import { Howl } from "howler";
 import Lenis from "lenis";
@@ -23,6 +23,8 @@ export const useExperience = () => useContext(Experience);
 export function ExperienceShell({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
+  const routeContent = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
   const [directRitual, setDirectRitual] = useState(false);
   const [systemReduced, setSystemReduced] = useState(true);
@@ -34,7 +36,13 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
   const player = useRef<{ howl: Howl; index: number; id?: number } | null>(null);
   const requested = useRef(false);
   const reduced = gentle || systemReduced;
-  const awaitingStart = !entered && pathname === '/' && !directRitual;
+  useEffect(() => { document.documentElement.dataset.reduced = String(reduced); }, [reduced]);
+  useEffect(() => {
+    if (!routeContent.current || reduced) return;
+    const entrance = animate(routeContent.current, { opacity: [.45, 1], duration: 450, ease: "out(3)" });
+    return () => { entrance.revert(); };
+  }, [pathname, reduced]);
+  const awaitingStart = !entered && pathname === "/" && !directRitual;
 
   useEffect(() => {
     const sync = () => setDirectRitual(['#ritual', '#reading', '#about'].includes(location.hash));
@@ -155,15 +163,15 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  function closeMenu(immediate = false) {
+  function closeMenu(immediate = false, after?: () => void) {
     const dialog = menu.current;
     if (!dialog?.open) return;
     menuAnimation.current?.revert();
-    if (immediate || reduced) dialog.close();
+    if (immediate || reduced) { dialog.close(); after?.(); }
     else {
       menuAnimation.current = animate(dialog.querySelectorAll("[data-menu-item]"), {
-        opacity: [1, 0], y: [0, -8], duration: 320, delay: stagger(25),
-        onComplete: () => dialog.close(),
+        opacity: [1, 0], y: [0, -8], duration: 330, delay: stagger(15),
+        onComplete: () => { dialog.close(); after?.(); },
       });
     }
   }
@@ -179,7 +187,7 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
     dialog.showModal();
     if (!reduced) {
       menuAnimation.current = animate(dialog.querySelectorAll("[data-menu-item]"), {
-        opacity: [0, 1], y: [18, 0], duration: 480, delay: stagger(45), ease: "out(3)",
+        opacity: [0, 1], y: [18, 0], duration: 415, delay: stagger(27), ease: "out(3)",
       });
     }
   }
@@ -224,14 +232,18 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
               ["/history/", t("History & stories", "历史与故事")],
               ["/cards/#credits", t("Credits", "鸣谢")],
             ].map(([href, label]) => (
-              <Link key={href} data-menu-item href={href} onClick={() => {
-                if (href === "/#ritual") setEntered(true);
-                closeMenu(true);
+              <Link key={href} data-menu-item href={href} onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                closeMenu(false, () => {
+                  if (href === "/#ritual") setEntered(true);
+                  router.push(href);
+                });
               }}>{label}</Link>
             ))}
           </nav>
           <div className="menu-settings" data-menu-item>
-            <LanguageSwitch reduced={reduced} />
+            <LanguageSwitch />
             <button type="button" className="corner-button" disabled={systemReduced} aria-pressed={reduced}
               onClick={() => {
                 setGentle(!gentle);
@@ -244,7 +256,7 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
         </div>
       </dialog>
       {sound === "failed" && <p className="sound-notice" role="status">{t("Music is unavailable. Use Sound to retry.", "暂时无法播放音乐。点击声音重试。")}</p>}
-      {children}
+      <div ref={routeContent}>{children}</div>
     </Experience.Provider>
   );
 }

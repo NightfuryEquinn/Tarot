@@ -12,7 +12,6 @@ import {
 import { usePathname } from "next/navigation";
 import { interfaceChinese, type CopyKey } from "@/data/interface.zh-CN";
 import type { Locale } from "@/lib/locale";
-import { animate } from "animejs";
 const LanguageContext = createContext<{
   locale: Locale;
   setLocale: (locale: Locale) => void;
@@ -89,9 +88,10 @@ export function useLanguage() {
     t: (en: string, zh: string) => (value.locale === "en" ? en : zh),
   };
 }
-export function LanguageSwitch({ reduced = true }: { reduced?: boolean }) {
+export function LanguageSwitch() {
   const { locale, setLocale } = useLanguage();
   const options = [{ value: "en", label: "English" }, { value: "zh-CN", label: "简体中文" }] as const;
+  const [above, setAbove] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -116,13 +116,12 @@ export function LanguageSwitch({ reduced = true }: { reduced?: boolean }) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", outside);
-    const animation = !reduced && list.current ? animate(list.current, {
-      opacity: [0, 1], translateY: [-5, 0], duration: 180, ease: "out(3)",
-    }) : null;
-    return () => { document.removeEventListener("pointerdown", outside); animation?.revert(); };
-  }, [open, reduced]);
+    const rect = trigger.current?.getBoundingClientRect();
+    if (rect) setAbove(window.innerHeight - rect.bottom < 105 && rect.top > 105);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && open) { event.preventDefault(); close(true); }
+    if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); close(true); }
     else if (event.key === "Tab" && open) close(true);
     else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
       event.preventDefault();
@@ -145,18 +144,18 @@ export function LanguageSwitch({ reduced = true }: { reduced?: boolean }) {
         onClick={() => { setActive(selected); setOpen(!open); }}
       >
         {options[selected].label}
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" className={open ? "rotate-180" : ""}>
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" data-select-chevron>
           <path d="m2 4 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </button>
-      {open && <ul ref={list} id={id} role="listbox" aria-label="Language / 语言"
-        className="absolute right-0 top-full mt-2 w-40 rounded-sm border border-gold/30 bg-panel p-1 shadow-xl">
+      <ul inert={!open} data-open={open} data-above={above} data-lenis-prevent ref={list} id={id} role="listbox" aria-label="Language / 语言"
+        className="select-panel absolute right-0 top-full mt-2 w-40 rounded-sm border border-gold/30 bg-panel p-1 shadow-xl">
         {options.map((option, index) => <li key={option.value} role="option" aria-selected={locale === option.value}
           tabIndex={-1} onClick={() => choose(index)} onFocus={() => setActive(index)}
           className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 text-sm hover:bg-gold/10 focus:bg-gold/10 focus:outline-none ${locale === option.value ? "text-gold" : "text-parchment"}`}>
           {option.label}<span aria-hidden="true">{locale === option.value ? "✓" : ""}</span>
         </li>)}
-      </ul>}
+      </ul>
     </div>
   );
 }

@@ -1,9 +1,10 @@
-import { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, WebGLRenderer } from "three";
+import { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial } from "three";
+import { retainRenderer } from "./webglRenderer";
 
 let active: ReturnType<typeof createRenderer> | undefined;
 
 function createRenderer() {
-  const renderer = new WebGLRenderer({ alpha: true, premultipliedAlpha: false });
+  const { renderer, release } = retainRenderer();
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
   camera.position.z = 1;
@@ -64,14 +65,15 @@ function createRenderer() {
       if (--users) return;
       geometry.dispose();
       material.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      release();
       active = undefined;
     },
     draw(canvas: HTMLCanvasElement, progress: number, card: boolean) {
       const context = renderer.getContext();
       if (context.isContextLost()) throw new Error("WebGL context lost");
-      renderer.setSize(canvas.width, canvas.height, false);
+      if (renderer.domElement.width !== canvas.width || renderer.domElement.height !== canvas.height) {
+        renderer.setSize(canvas.width, canvas.height, false);
+      }
       material.uniforms.progress.value = progress;
       material.uniforms.card.value = Number(card);
       material.uniforms.aspect.value = canvas.width / canvas.height;

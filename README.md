@@ -4,10 +4,10 @@ A multi-spread tarot ritual built with **Next.js, TypeScript, Tailwind CSS, Anim
 
 ## Experience
 
-A quiet tarot ritual inspired by the Japanese concept of ma: set an optional intention, start and stop the shuffle at your own pace, choose the cards for your spread from the complete deck, turn them one at a time, and explore their connections. A four-step progress indicator and a persistent chosen-card tray make the ritual easy to follow.
+A quiet tarot ritual inspired by the Japanese concept of ma. Add an optional question, watch the cards shuffle, then swipe or drag through the deck and tap cards to choose them. You can undo picks before revealing, then turn the cards at your own pace or reveal the remaining cards together.
 
 - All 78 original Rider–Waite–Smith illustrations, upright/reversed interpretations, advice, and shared thematic tags.
-- The default five-card spread retains five positions: present situation, challenge, underlying influence, advice, and possible outcome.
+- New readings default to three cards. Five-card, Celtic Cross, and annual spreads remain available.
 - Searchable, filterable deck library with both orientations and per-card provenance.
 - Complete English and Simplified Chinese interfaces and interpretations; switching languages preserves the reading.
 - Offline topic-aware explanations connect every spread position, upright/reversed meanings, practical guidance, and reflection prompts. Questions remain on your device.
@@ -48,9 +48,9 @@ The production build exports static pages to `out/`, then generates a service wo
 
 ## Visual system and animation
 
-Version 2.0.0 pairs a three-color dark palette with local Cormorant Garamond and Manrope. The original card faces remain in full color. The opening screen leads into the ritual, and the top-right controls open the full-screen menu or pause and resume music.
+Version 2.1.0 pairs a three-color dark palette with local Cormorant Garamond and Manrope. The original card faces remain in full color. The opening screen leads into the ritual, and the top-right controls open the full-screen menu or pause and resume music.
 
-Anime.js animates the shuffle, card fan, selection and reveals. A lazy-loaded Three.js shader burns through an ink layer to reveal the card faces and headings. The same reading is usable with reduced motion or without WebGL. Lenis smooths wheel scrolling while touch scrolling remains native.
+A shared Three.js renderer draws the riffle shuffle, curved fan, and card flights. Anime.js coordinates the card flights and motion between scenes. A lazy-loaded Three.js shader burns through an ink layer to reveal the card faces and headings. The same reading is usable with reduced motion or without WebGL. Lenis smooths wheel scrolling while touch scrolling remains native.
 
 Howler.js starts the local playlist when Start is pressed. Sound can be disabled before entry. The two MP3s under `public/audios` are supplied with the project and available after the offline download completes.
 
@@ -68,7 +68,7 @@ Install with supported browser controls. On iOS, use Safari → Share → Add to
 
 ## Verification
 
-`npm run check` runs authored-content/state/service-worker tests plus bilingual topic recognition, complete positional explanations, connection diversity, responsive fan bounds, and DOM interaction tests. Interaction coverage includes a complete five-card ritual, manual shuffle stop and rapid clicks, reshuffle locks, question clearing and persistent navigation, dropdown keyboard behavior, selection boundaries, resizing without changing the reading, restart confirmation, saved-reading restoration, library filters, and upright/reversed details. TypeScript and the production build check the static export.
+`npm run check` verifies TypeScript and the authored card histories. The production build generates the static export and the offline asset cache.
 
 DOM tests are not browser layout or GPU tests. This redesign still needs visual review on real desktop/mobile browsers, hardware frame-rate measurements, screen-reader checks, install prompts, and an actual offline reload. The managed environment used for this change did not expose its supported browser-control tool, so no browser screenshot or measured device-performance claim is made.
 

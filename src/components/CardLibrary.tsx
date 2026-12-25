@@ -1,4 +1,5 @@
 "use client";
+import { cancelDialog, closeDialog } from "@/lib/dialogMotion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "./Language";
@@ -30,6 +31,8 @@ export function CardLibrary() {
   const [cardId, setCardId] = useState<string | null>(null);
   const card = cardId ? getCard(cardId, locale) : null;
   const [reversed, setReversed] = useState(false);
+  const results = useRef<HTMLDivElement>(null);
+  const orientation = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const arcana = new URLSearchParams(location.search).get("arcana");
@@ -58,6 +61,16 @@ export function CardLibrary() {
     setReversed(false);
     dialog.current?.showModal();
   };
+  useEffect(() => {
+    if (document.documentElement.dataset.reduced === "true") return;
+    const change = results.current?.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+    return () => change?.cancel();
+  }, [category, query]);
+  useEffect(() => {
+    if (document.documentElement.dataset.reduced === "true") return;
+    const change = orientation.current?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    return () => change?.cancel();
+  }, [reversed]);
   const meaning = card ? (reversed ? card.reversed : card.upright) : null;
   return (
     <main id="main" className={`${sectionWidth} py-12 sm:py-20`}>
@@ -148,7 +161,7 @@ export function CardLibrary() {
         </span>
         <span>{copy("TAP A CARD TO TURN A PAGE")}</span>
       </div>
-      <div
+      <div ref={results}
         className={
           "grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 sm:gap-x-7 lg:grid-cols-4 xl:grid-cols-6"
         }
@@ -251,20 +264,20 @@ export function CardLibrary() {
           </div>
         </div>
       </section>
-      <dialog
+      <dialog onCancel={cancelDialog}
         ref={dialog}
         className={
           "fixed max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-lg border border-gold/30 bg-panel p-6 text-parchment shadow-2xl backdrop:bg-ink/85 backdrop:backdrop-blur-sm sm:p-10"
         }
         aria-labelledby="card-details-title"
         onClick={(event) => {
-          if (event.target === dialog.current) dialog.current.close();
+          if (event.target === dialog.current) closeDialog(dialog.current);
         }}
       >
         <button
           className={`${iconButton} sticky left-full top-0 z-10 mb-3 bg-panel`}
           aria-label={copy("Close card details")}
-          onClick={() => dialog.current?.close()}
+          onClick={() => closeDialog(dialog.current)}
         >
           <Icon name="close" />
         </button>
@@ -274,7 +287,7 @@ export function CardLibrary() {
               "grid items-start gap-8 sm:grid-cols-[1fr_1.7fr] sm:gap-10"
             }
           >
-            <div
+            <div ref={orientation}
               className={
                 "mx-auto w-48 sm:sticky sm:top-0 sm:w-full [&>img]:aspect-[3/5] [&>img]:w-full [&>img]:rounded-sm [&>img]:border [&>img]:border-gold/30 [&>img]:object-cover"
               }

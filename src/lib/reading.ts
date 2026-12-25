@@ -11,7 +11,7 @@ export type ReadingState = {
 };
 export const positions = spreadPositions('en');
 export const getPositions = (locale: Locale = 'en', context: SpreadContext = {}) => spreadPositions(locale, context);
-export const emptyReading: ReadingState = { version: 2, spreadId: 'five', question: '', reversals: true, deck: [], selected: [], revealed: [] };
+export const emptyReading: ReadingState = { version: 2, spreadId: 'three', question: '', reversals: true, deck: [], selected: [], revealed: [] };
 export const cardById = new Map(cards.map(card => [card.id, card]));
 export function meaningFor(draw: DrawnCard, locale: Locale = 'en'): Meaning {
   const card = getCard(draw.id, locale);
@@ -41,6 +41,8 @@ export type ReadingAction =
   | { type: 'reversals'; value: boolean }
   | { type: 'start'; deck: DrawnCard[] }
   | { type: 'select'; index: number }
+  | { type: 'undo' }
+  | { type: 'revealRemaining' }
   | { type: 'reveal'; id: string }
   | { type: 'topic'; value: ReadingTopic | 'auto' }
   | { type: 'spread'; value: SpreadId }
@@ -60,6 +62,12 @@ export function readingReducer(state: ReadingState, action: ReadingAction): Read
     case 'select':
       if (state.selected.length >= spreadCount(state.spreadId) || !Number.isInteger(action.index) || !state.deck[action.index] || state.selected.includes(action.index)) return state;
       return { ...state, selected: [...state.selected, action.index] };
+    case 'undo':
+      return state.revealed.length || !state.selected.length ? state : { ...state, selected: state.selected.slice(0, -1) };
+    case 'revealRemaining':
+      return state.selected.length === spreadCount(state.spreadId)
+        ? { ...state, revealed: state.selected.map(index => state.deck[index].id) }
+        : state;
     case 'reveal':
       if (state.selected.length !== spreadCount(state.spreadId) || !state.selected.some(i => state.deck[i].id === action.id) || state.revealed.includes(action.id)) return state;
       return { ...state, revealed: [...state.revealed, action.id] };

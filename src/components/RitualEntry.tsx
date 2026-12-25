@@ -15,6 +15,8 @@ export function RitualEntry({ children }: { children: ReactNode }) {
   const [started, setStarted] = useState(false);
   const scene = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const visual = useRef<HTMLCanvasElement>(null);
+  const [rendered, setRendered] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -26,6 +28,43 @@ export function RitualEntry({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (deepLink || reduced || !visual.current || (entered && !leaving)) return;
+    const canvas = visual.current;
+    let disposed = false;
+    let scene: ReturnType<typeof import("@/lib/ritualWebGL")["createCardScene"]> | undefined;
+    let frame = 0;
+    let last = 0;
+    const started = performance.now();
+    const render = (now: number) => {
+      if (disposed || !scene) return;
+      frame = requestAnimationFrame(render);
+      if (document.hidden || now - last < 28) return;
+      last = now;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const p = Math.min(1, (now - started) / 1000);
+      try {
+        scene.draw([{
+          x: w * .5, y: h * .52 + Math.sin(now / 1450) * 5 + (leaving ? p * 24 : 0),
+          z: 0, width: w * (leaving ? .82 - p * .26 : .82),
+          height: h * (leaving ? .82 - p * .26 : .82),
+          angle: -.08 + Math.sin(now / 1700) * .024,
+        }], w, h);
+        setRendered(true);
+      } catch {
+        cancelAnimationFrame(frame);
+        setRendered(false);
+      }
+    };
+    void import("@/lib/ritualWebGL").then(({ createCardScene }) => {
+      if (disposed) return;
+      scene = createCardScene(canvas);
+      frame = requestAnimationFrame(render);
+    }).catch(() => {});
+    return () => { disposed = true; cancelAnimationFrame(frame); scene?.dispose(); };
+  }, [entered, deepLink, leaving, reduced]);
+
+  useEffect(() => {
     if (entered || deepLink || reduced || !card.current) return;
     const animation = animate(card.current, {
       y: [-6, 6], rotate: [-5, -3], duration: 4200, loop: true, alternate: true, ease: "inOut(sine)",
@@ -35,7 +74,7 @@ export function RitualEntry({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!leaving || reduced || !scene.current) return;
-    const animation = animate(scene.current, { opacity: [1, 0], duration: 1200, ease: "inOut(2)", onComplete: () => setLeaving(false) });
+    const animation = animate(scene.current, { opacity: [1, 0], duration: 650, ease: "inOut(2)", onComplete: () => setLeaving(false) });
     return () => { animation.cancel(); };
   }, [leaving, reduced]);
 
@@ -43,10 +82,12 @@ export function RitualEntry({ children }: { children: ReactNode }) {
     if (started && (!leaving || reduced)) document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });
   }, [started, leaving, reduced]);
 
-  if (deepLink || (entered && (!leaving || reduced))) return children;
-
+  const showLanding = !deepLink && (!entered || (leaving && !reduced));
+  const transitioning = entered && showLanding;
   return (
-    <main id="main" className="landing" ref={scene}>
+    <>
+    {(entered || deepLink) && <div inert={transitioning}>{children}</div>}
+    {showLanding && <main id={transitioning ? undefined : "main"} className="landing" data-transitioning={transitioning} ref={scene}>
       <div className="landing-copy">
         <h1 className="landing-title">
           Midnight <em>Arcana</em>
@@ -69,8 +110,12 @@ export function RitualEntry({ children }: { children: ReactNode }) {
         event.currentTarget.style.removeProperty("--tilt-x");
         event.currentTarget.style.removeProperty("--tilt-y");
       }}>
-        <div className="landing-card"><div className="size-full" ref={card}><CardBack /></div></div>
+        <div className="landing-card relative">
+          <div className="size-full" ref={card} style={{ opacity: rendered && !reduced ? 0 : 1 }}><CardBack /></div>
+          <canvas ref={visual} className="landing-webgl" hidden={!rendered && reduced} />
+        </div>
       </div>
-    </main>
+    </main>}
+    </>
   );
 }

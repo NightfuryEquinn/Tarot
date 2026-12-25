@@ -3,6 +3,7 @@ import { type SpreadContext } from '@/lib/spreads';
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { animate, createScope, stagger } from "animejs";
+import { SpreadDiagram } from "./SpreadDiagram";
 import { BurnReveal } from "./BurnReveal";
 import { useLanguage } from "./Language";
 import { getCard } from "@/lib/locale";
@@ -80,6 +81,7 @@ export function ReadingReport({
           {copy("The threads")} <em>{copy("between the cards.")}</em>
           {!reduced && <BurnReveal duration={800} />}
         </h1>
+        <SpreadDiagram spread={spread} draws={draws} />
         <div data-report-enter className="mb-8 max-w-3xl space-y-3">
           {question.trim() && <blockquote className="break-words font-display text-2xl italic text-parchment">“{question}”</blockquote>}
           <p className="text-sm text-gold">{t("Reading focus", "解读视角")}: {reading.context.name}</p>
@@ -106,48 +108,22 @@ export function ReadingReport({
             {q.themes.length>0&&<p className="mt-3 text-sm text-gold">{t('Recurring themes','反复出现的主题')}: {q.themes.join(' · ')}</p>}
           </article>)}
         </section>}
-        <div className={"mt-8 grid gap-6 lg:grid-cols-3"}>
-          {connections.map((connection, i) => (
-            <article
-              data-report-enter
-              className={
-                "relative rounded-sm border border-line  p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
-              }
-              key={connection.ids.join("-")}
-            >
-              <span
-                className={"mb-5 flex justify-between text-sm text-gold/65"}
-              >
-                {String(i + 1).padStart(2,'0')} <Icon name="star" size={14} />
-              </span>
-              {connection.kind !== "tension" && connection.relations.includes("tension") && (
-                <span className="mt-2 block text-sm text-gold">{copy("A USEFUL TENSION")}</span>
-              )}
-              <span className={eyebrow}>
-                {connection.kind === "bridge"
-                  ? copy("MAJOR MEETS MINOR")
-                  : connection.kind === "tension"
-                    ? copy("A USEFUL TENSION")
-                    : connection.kind === "resonance"
-                      ? copy("A SHARED THREAD")
-                      : copy("ACROSS THE SPREAD")}
-              </span>
-              <h3>{connection.title}</h3>
-              <p>{connection.text}</p>
-            </article>
-          ))}
-        </div>
         <div className={"mt-14"}>
           {draws.map((draw, i) => {
             const card = getCard(draw.id, locale),
               meaning = meaningFor(draw, locale);
             const interpretation = reading.cards[i];
             return (
+              <details key={draw.id} className="report-card">
+              <summary>
+                <span>{positions[i].label}</span>
+                <strong>{card.name}</strong>
+                <span>{draw.reversed ? t("Reversed", "??") : t("Upright", "??")}</span>
+              </summary>
               <article
                 className={
                   "grid items-start gap-7 border-b border-line py-10 sm:grid-cols-[150px_1fr] sm:gap-10 lg:grid-cols-[200px_1fr] lg:gap-16 lg:py-14"
                 }
-                key={draw.id}
               >
                 <div
                   className={
@@ -173,7 +149,6 @@ export function ReadingReport({
                       {draw.reversed ? copy("REVERSED") : copy("UPRIGHT")}
                     </span>
                   </span>
-                  <h3>{card.name}</h3>
                   <div className={keywords}>
                     {meaning.keywords.map((keyword) => (
                       <span key={keyword}>{keyword}</span>
@@ -210,8 +185,40 @@ export function ReadingReport({
                   </details>
                 </div>
               </article>
+              </details>
             );
           })}
+        </div>
+        <div className={"mt-8 grid gap-6 lg:grid-cols-3"}>
+          {connections.map((connection, i) => (
+            <article
+              data-report-enter
+              className={
+                "relative rounded-sm border border-line  p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+              }
+              key={connection.ids.join("-")}
+            >
+              <span
+                className={"mb-5 flex justify-between text-sm text-gold/65"}
+              >
+                {String(i + 1).padStart(2,'0')} <Icon name="star" size={14} />
+              </span>
+              {connection.kind !== "tension" && connection.relations.includes("tension") && (
+                <span className="mt-2 block text-sm text-gold">{copy("A USEFUL TENSION")}</span>
+              )}
+              <span className={eyebrow}>
+                {connection.kind === "bridge"
+                  ? copy("MAJOR MEETS MINOR")
+                  : connection.kind === "tension"
+                    ? copy("A USEFUL TENSION")
+                    : connection.kind === "resonance"
+                      ? copy("A SHARED THREAD")
+                      : copy("ACROSS THE SPREAD")}
+              </span>
+              <h3>{connection.title}</h3>
+              <p>{connection.text}</p>
+            </article>
+          ))}
         </div>
         <div className="mt-10 grid gap-6 border-y border-line bg-gold/[0.025] py-8 sm:grid-cols-2 sm:gap-10">
           <div>
@@ -236,7 +243,7 @@ export function ReadingReport({
             <em>{copy("The next step is yours.")}</em>
           </h3>
           <button className={textButton} onClick={onRestart}>
-            {copy("Begin another reading")}
+            {t("Start a new reading", "开始新的解读")}
             <Icon name="arrow" size={17} />
           </button>
         </div>
