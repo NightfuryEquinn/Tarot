@@ -1,4 +1,4 @@
-import { applyMeaning } from './guidance';
+import { explainPosition, toneOf, topicTip, type Tone } from './guidance';
 import { spreadPositions, spreadCount, currentMonth, spreadIds, type SpreadContext, type SpreadId, type PositionRole } from './spreads';
 import { getCard, local, suitNames, themeName, type Locale } from './locale';
 import { cards, type Meaning } from '../data/cards';
@@ -90,266 +90,260 @@ export function restoreReading(raw: string | null): ReadingState | null {
   } catch { return null; }
 }
 
-type ConnectionKind = 'bridge' | 'resonance' | 'tension' | 'position';
-export type Connection = { ids: [string, string]; title: string; text: string; kind: ConnectionKind; relations: ConnectionKind[]; score: number };
-const contrasts: [string, string, string][] = [
-  ['action', 'patience', 'Moving forward takes both action and patience. Take one small step where you can, and give the rest time to grow.'],
-  ['connection', 'independence', 'Closeness and personal space both matter here. Clear boundaries will help you stay connected without losing yourself.'],
-  ['stability', 'change', 'Part of your life wants to change while another part needs steady ground. Keep one reliable routine while you try something new.'],
-  ['clarity', 'uncertainty', 'Some facts are clear while others are still unfolding. Act on what you know today without forcing every answer right now.'],
-  ['release', 'responsibility', 'Separate what is truly yours to carry from what you can set down. Being responsible does not mean holding everything alone.'],
-  ['conflict', 'balance', 'Tension can point to what feels unfair or out of balance. Aim for a fair adjustment rather than trying to win an argument.'],
+type ConnectionKind = 'resonance' | 'tension' | 'position';
+export type Connection = { ids: [string, string]; title: string; text: string; kind: ConnectionKind };
+
+const suitDomains: Record<string, [string, string]> = {
+  wands: ['drive and creative energy', '行动力与创造力'],
+  cups: ['feelings and relationships', '情感与人际关系'],
+  swords: ['thoughts, decisions, and communication', '思考、决定与沟通'],
+  pentacles: ['work, money, and daily care', '工作、财务与日常照顾'],
+};
+const contrasts: [string, string, string, string][] = [
+  ['action', 'patience', 'take one small step and give the rest time.', '先迈出一小步，其余的交给时间。'],
+  ['connection', 'independence', 'stay close without losing your own space.', '保持亲近，也别丢了自己的空间。'],
+  ['stability', 'change', 'keep one routine steady while the rest moves.', '在变动之中，保留一个稳定的日常支点。'],
+  ['clarity', 'uncertainty', 'act on what you know and leave the open parts open.', '先按已知的行动，未明朗的不必强求答案。'],
+  ['release', 'responsibility', 'sort what is yours to carry from what you can put down.', '分清哪些该由你承担，哪些可以放下。'],
+  ['conflict', 'balance', 'look for a fair adjustment, not a win.', '寻找公平的调整，而不是争输赢。'],
+  ['generosity', 'boundaries', 'give what you can spare, and say where it stops.', '给出你给得起的，也说清楚界限在哪里。'],
+  ['action', 'reflection', 'decide how long you will think, then move.', '给思考定一个期限，然后动起来。'],
+  ['trust', 'uncertainty', 'trust in small amounts and let proof build.', '先给一点信任，让事实慢慢证明。'],
+  ['purpose', 'release', 'drop what no longer serves the goal, not the goal itself.', '放下不再有用的做法，而不是放下目标。'],
 ];
-const chineseContrasts = [
-  '前进既需要行动，也需要耐心。在能着力处迈出一小步，其余的留给时间慢慢成熟。',
-  '亲近与个人空间同样重要。清晰的界限能让你在保持联结的同时，也不迷失自己。',
-  '生活的一部分渴望改变，另一部分则需要稳固的依靠。尝试新方向时，保留一个稳定的日常支点。',
-  '有些事实已经清楚，另一些仍在慢慢浮现。先按已知的部分行动，不必强求立刻得到所有答案。',
-  '分清哪些责任真正属于你，哪些负担可以放下。负责任并不意味着独自扛起所有事。',
-  '分歧往往提醒你哪里失去了平衡。先寻找公平的调整方式，而不必执着于争出输赢。',
+/** Elemental dignities: fire and water oppose, as do air and earth. Fire and air, water and earth, support each other. */
+const elements: Record<string, { clash: boolean; en: string; zh: string }> = {
+  'cups+wands': { clash: true, en: 'Drive and feeling pull in different directions here, so let neither decide alone.', zh: '冲劲与感受在这里各执一端，别只听其中一方。' },
+  'pentacles+swords': { clash: true, en: 'What makes sense on paper and what works in practice differ here, so test the idea small.', zh: '道理上说得通，与实际行得通，在这里并不一致，先小范围试一试。' },
+  'swords+wands': { clash: false, en: 'Clear thinking feeds action here, so plan briefly and then begin.', zh: '清晰的思路能推动行动，简单计划一下就可以开始。' },
+  'cups+pentacles': { clash: false, en: 'Feeling and practical care strengthen each other here, so show it in something concrete.', zh: '感受与实际的照顾彼此增强，用一件具体的事表达出来。' },
+};
+const ranks: [plural: string, zh: string, en: string, zhMeaning: string][] = [
+  ['Aces', '王牌', 'a fresh start in more than one area', '不止一个方面正在重新开始'],
+  ['Twos', '二', 'a choice or a partnership to weigh', '有选择或合作关系需要权衡'],
+  ['Threes', '三', 'early growth that needs other people', '初步的成长，需要他人一起参与'],
+  ['Fours', '四', 'a pause to make things stable', '先停一停，把根基稳住'],
+  ['Fives', '五', 'a disruption that asks you to adjust', '有波折，需要做出调整'],
+  ['Sixes', '六', 'repair and give-and-take after difficulty', '困难之后的修复与往来'],
+  ['Sevens', '七', 'a moment to check whether the effort still makes sense', '是时候检视这份投入是否还值得'],
+  ['Eights', '八', 'movement built on steady work', '在持续努力中向前推进'],
+  ['Nines', '九', 'something close to complete, and tiring', '事情接近完成，也容易疲惫'],
+  ['Tens', '十', 'the end of one cycle and the weight it leaves', '一个阶段走到尽头，也留下了分量'],
+  ['Pages', '侍从', 'learning and news', '学习与新消息'],
+  ['Knights', '骑士', 'pursuit and momentum', '追求与冲劲'],
+  ['Queens', '王后', 'care and inner confidence', '关怀与内在的自信'],
+  ['Kings', '国王', 'leadership and control', '主导与掌控'],
 ];
+const counts: [string, string][] = [['No', '零'], ['One', '一'], ['Two', '两'], ['Three', '三'], ['Four', '四']];
+const themeCounts = new Map<string, number>();
+for (const card of cards) for (const face of [card.upright, card.reversed])
+  for (const theme of face.themes) themeCounts.set(theme, (themeCounts.get(theme) ?? 0) + 1);
+
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const cardLabel = (draw: DrawnCard, locale: Locale = 'en') => `${getCard(draw.id, locale).name}${draw.reversed ? local(locale, ' reversed', '（逆位）') : ''}`;
+const keywordOf = (draw: DrawnCard, locale: Locale) => meaningFor(draw, locale).keywords[0].toLowerCase();
+/** Card name with its leading keyword: The Fool (“beginnings”). */
+const cited = (draw: DrawnCard, locale: Locale) => local(locale, `${cardLabel(draw)} (“${keywordOf(draw, 'en')}”)`, `${cardLabel(draw, locale)}「${keywordOf(draw, locale)}」`);
+
+/** Pairs a reader compares first in each spread. */
+const keyPairs: Record<SpreadId, [number, number][]> = {
+  three: [[0, 1], [1, 2]],
+  five: [[0, 1], [2, 0], [3, 4]],
+  celtic: [[0, 1], [2, 4], [3, 5], [6, 7], [8, 9]],
+  annual: Array.from({ length: 12 }, (_, month) => [12, month]),
+};
+const connectionLimit: Record<SpreadId, number> = { three: 2, five: 3, celtic: 5, annual: 4 };
+
+type Relation = { kind: ConnectionKind; score: number; title: string; text: string };
+function relate(a: DrawnCard, b: DrawnCard, toneA: Tone, toneB: Tone, locale: Locale): Relation[] {
+  const ca = getCard(a.id, locale), cb = getCard(b.id, locale);
+  const ta = meaningFor(a, locale).themes, tb = meaningFor(b, locale).themes;
+  const relations: Relation[] = [];
+  for (const [x, y, en, zh] of contrasts) if ((ta.includes(x) && tb.includes(y)) || (ta.includes(y) && tb.includes(x))) relations.push({
+    kind: 'tension', score: 5,
+    title: local(locale, `${capitalize(x)} & ${y}`, `${themeName(x, locale)}与${themeName(y, locale)}`),
+    text: local(locale, `${capitalize(x)} pulls against ${y}: ${en}`, `${themeName(x, locale)}与${themeName(y, locale)}互相拉扯：${zh}`),
+  });
+  for (const theme of ta) if (tb.includes(theme)) relations.push({
+    // A theme found all over the deck says little when two cards share it.
+    kind: 'resonance', score: 2 + 4 * (1 - themeCounts.get(theme)! / 50),
+    title: local(locale, `${capitalize(theme)}, seen twice`, `${themeName(theme, locale)}，两次出现`),
+    text: toneA === toneB
+      ? local(locale, `Both turn on ${theme}, so treat it as one issue, not two.`, `两张牌都围绕「${themeName(theme, locale)}」，不妨当作同一件事来看。`)
+      : local(locale, `Both turn on ${theme}, once as a strength and once as a strain.`, `两张牌都围绕「${themeName(theme, locale)}」，一次是助力，一次是压力。`),
+  });
+  if (ca.suit && cb.suit) {
+    const element = elements[[ca.suit, cb.suit].sort().join('+')];
+    const names = local(locale, `${capitalize(ca.suit)} & ${capitalize(cb.suit)}`, `${suitNames[ca.suit]}与${suitNames[cb.suit]}`);
+    if (element) relations.push({ kind: element.clash ? 'tension' : 'resonance', score: element.clash ? 4 : 3, title: names, text: local(locale, element.en, element.zh) });
+    if (ca.suit === cb.suit) relations.push({
+      kind: 'resonance', score: 3,
+      title: local(locale, `Two ${capitalize(ca.suit)}`, `两张${suitNames[ca.suit]}`),
+      text: local(locale, `Both are ${capitalize(ca.suit)}, so this plays out in ${suitDomains[ca.suit][0]}.`, `两张都是${suitNames[ca.suit]}，重点落在${suitDomains[ca.suit][1]}。`),
+    });
+    if (ca.number === cb.number) {
+      const [plural, zh, en, zhMeaning] = ranks[ca.number - 1];
+      relations.push({
+        kind: 'resonance', score: 4.5,
+        title: local(locale, `Two ${plural}`, `两张${zh}`),
+        text: local(locale, `Two ${plural} together point to ${en}.`, `两张${zh}同时出现，提示${zhMeaning}。`),
+      });
+    }
+  }
+  const byTone: Record<`${Tone}-${Tone}`, [string, string]> = {
+    'ease-ease': ['They back each other up, so use them together.', '两张牌互相支持，可以一起运用。'],
+    'ease-hard': ['Lean on the first to handle the second.', '借助前一张的力量，来应对后一张。'],
+    'hard-ease': ['The second shows a way out of the first.', '后一张指出了走出前一张的路。'],
+    'hard-hard': ['Both ask for energy, so take them one at a time.', '两张都很耗心力，一次只处理一件。'],
+  };
+  relations.push({
+    kind: 'position', score: 1,
+    title: local(locale, `${cardLabel(a)} & ${cardLabel(b)}`, `${cardLabel(a, locale)}与${cardLabel(b, locale)}`),
+    text: local(locale, ...byTone[`${toneA}-${toneB}`]),
+  });
+  return relations;
+}
 
 export function connectReading(draws: DrawnCard[], locale: Locale = 'en', spread: SpreadContext = {}): Connection[] {
-  if (draws.length !== spreadCount(spread.spreadId)) return [];
+  const spreadId = spread.spreadId ?? 'five';
+  if (draws.length !== spreadCount(spreadId)) return [];
   const positions = getPositions(locale, spread);
-  const label = (draw: DrawnCard) => cardLabel(draw, locale);
-  const posName = (i: number) => locale === 'en' && positions[i].role !== 'month' ? positions[i].label.toLowerCase() : positions[i].label;
-  const domain = (suit: string) => locale === 'en' ? suitDomains[suit] : chineseSuitDomains[suit];
-  const candidates: Connection[] = [];
-  for (let i = 0; i < draws.length; i++) for (let j = i + 1; j < draws.length; j++) {
-    const a = draws[i], b = draws[j], ca = getCard(a.id, locale), cb = getCard(b.id, locale);
-    const ma = meaningFor(a, locale), mb = meaningFor(b, locale);
-    const shared = ma.themes.filter(theme => mb.themes.includes(theme));
-    const tension = contrasts.find(([x, y]) => (ma.themes.includes(x) && mb.themes.includes(y)) || (ma.themes.includes(y) && mb.themes.includes(x)));
-    const bridge = ca.arcana !== cb.arcana;
-    const sameSuit = !!ca.suit && ca.suit === cb.suit;
-    let title = local(locale, `${positions[i].name} meets ${posName(j)}`, `${positions[i].name}与${positions[j].name}的呼应`);
-    let text = local(
-      locale,
-      `${label(a)} brings ${ma.keywords[0].toLowerCase()} to ${posName(i)}, while ${label(b)} brings ${mb.keywords[0].toLowerCase()} to ${posName(j)}. Read the second card as a response to the first: ${mb.advice}`,
-      `${label(a)}为「${positions[i].label}」带来${ma.keywords[0]}，而${label(b)}以${mb.keywords[0]}回应「${positions[j].label}」。把后一张牌看作对前一张的回应：${mb.advice}`,
-    );
-    let kind: Connection['kind'] = 'position';
-    const relations: ConnectionKind[] = [];
-    let score = 1 + (j === i + 1 ? 2 : 0) + (spread.spreadId === 'annual' && j === 12 ? 3 : 0);
-    if (shared.length) {
-      title = local(locale, `${capitalize(shared[0])}, seen twice`, `${themeName(shared[0], locale)}，在两张牌中呼应`);
-      text = local(
-        locale,
-        `${label(a)} and ${label(b)} both point to ${shared[0]}. In ${posName(i)}, it shows up as ${ma.keywords[0].toLowerCase()}; in ${posName(j)}, it appears as ${mb.keywords[0].toLowerCase()}. ${mb.advice}`,
-        `${label(a)}与${label(b)}共同指向「${themeName(shared[0], locale)}」。在「${positions[i].label}」中，它体现为${ma.keywords[0]}；在「${positions[j].label}」中，它表现为${mb.keywords[0]}。${mb.advice}`,
-      );
-      kind = 'resonance'; score += 5 + shared.length;
-      relations.push('resonance');
-    }
-    if (tension) {
-      if (!shared.length) title = local(locale, `${capitalize(tension[0])} & ${tension[1]}`, `${themeName(tension[0], locale)}与${themeName(tension[1], locale)}`);
-      const aTheme = ma.themes.includes(tension[0]) && mb.themes.includes(tension[1]) ? tension[0] : tension[1];
-      const bTheme = aTheme === tension[0] ? tension[1] : tension[0];
-      const tensionText = local(
-        locale,
-        `${label(a)} highlights ${aTheme} in ${posName(i)}, while ${label(b)} highlights ${bTheme} in ${posName(j)}. ${tension[2]}`,
-        `${label(a)}在「${positions[i].label}」中强调${themeName(aTheme, locale)}，而${label(b)}在「${positions[j].label}」中强调${themeName(bTheme, locale)}。${chineseContrasts[contrasts.indexOf(tension)]}`,
-      );
-      text = shared.length ? `${text} ${tensionText}` : tensionText;
-      kind = 'tension'; score += 5;
-      relations.push('tension');
-    }
-    if (sameSuit) {
-      score += 2;
-      text += local(
-        locale,
-        ` Both belong to the suit of ${capitalize(ca.suit!)}, grounding this connection in ${domain(ca.suit!)}.`,
-        ` 两张牌同属${suitNames[ca.suit!]}牌组，让这份联系落在${domain(ca.suit!)}之中。`,
-      );
-    }
-    if (ca.arcana === 'minor' && cb.arcana === 'minor' && ca.number === cb.number) {
-      score += 2;
-      text += local(
-        locale,
-        ' Their matching card numbers point to a similar stage of growth across different parts of life.',
-        ' 相同的牌面数字也提示：生活的不同方面，正经历相似的成长阶段。',
-      );
-    }
-    if (bridge) {
-      const major = ca.arcana === 'major' ? a : b, minor = ca.arcana === 'minor' ? a : b;
-      const majorMeaning = meaningFor(major, locale), minorMeaning = meaningFor(minor, locale), minorCard = getCard(minor.id, locale);
-      text += local(
-        locale,
-        ` Major Arcana card ${label(major)} brings the larger life theme of ${majorMeaning.keywords[0].toLowerCase()}, while Minor Arcana card ${label(minor)} brings it into everyday ${domain(minorCard.suit!)} through ${minorMeaning.keywords[0].toLowerCase()}.`,
-        ` 大阿尔卡那的${label(major)}点出关于${majorMeaning.keywords[0]}的人生课题；小阿尔卡那的${label(minor)}则通过${minorMeaning.keywords[0]}，把它落实到日常的${domain(minorCard.suit!)}中。`,
-      );
-      kind = 'bridge'; score += 3;
-      relations.push('bridge');
-      if (!shared.length && !tension) title = local(locale, 'The larger theme in everyday life', '将整体课题带入日常');
-    }
-    candidates.push({ ids: [a.id, b.id], title, text, kind, relations: relations.length ? relations : ['position'], score });
+  const candidates: { pair: [number, number]; relation: Relation; score: number }[] = [];
+  // Any card in the challenge position is something to work through, even a supportive one.
+  const tone = (i: number): Tone => positions[i].role === 'challenge' ? 'hard' : toneOf(draws[i]);
+  const add = (pair: [number, number], bonus: number) => relate(draws[pair[0]], draws[pair[1]], tone(pair[0]), tone(pair[1]), locale)
+    .forEach(relation => candidates.push({ pair, relation, score: relation.score + bonus }));
+  const key = keyPairs[spreadId];
+  key.forEach(pair => add(pair, 6));
+  for (let i = 0; i < draws.length; i++) for (let j = i + 1; j < draws.length; j++)
+    if (!key.some(pair => pair.includes(i) && pair.includes(j))) add([i, j], 0);
+
+  const chosen: typeof candidates = [];
+  while (chosen.length < connectionLimit[spreadId]) {
+    const used = new Set(chosen.flatMap(c => c.pair));
+    const value = (c: (typeof candidates)[number]) => c.score + c.pair.filter(i => !used.has(i)).length * 2;
+    // Each pair, title, and closing sentence appears once.
+    const open = candidates.filter(c => !chosen.some(d => d.pair === c.pair
+      || d.relation.title === c.relation.title || d.relation.text === c.relation.text));
+    if (!open.length) break;
+    chosen.push(open.reduce((best, c) => value(c) > value(best) ? c : best));
   }
-  candidates.sort((a, b) => b.score - a.score);
-  const bridge = candidates.find(c => c.kind === 'bridge');
-  const result: Connection[] = bridge ? [bridge] : [];
-  while (result.length < (spread.spreadId === 'annual' ? 6 : spread.spreadId === 'celtic' ? 5 : 3)) {
-    const usedIds = new Set(result.flatMap(c => c.ids));
-    const usedRelations = new Set(result.flatMap(c => c.relations));
-    const value = (c: Connection) => c.score
-      + c.ids.filter(id => !usedIds.has(id)).length * 8
-      + c.relations.filter(relation => !usedRelations.has(relation)).length * 4;
-    const next = candidates.filter(c => !result.includes(c)).sort((a, b) => value(b) - value(a))[0];
-    if (!next) break;
-    result.push(next);
-  }
-  return result;
+  return chosen.map(({ pair: [i, j], relation: { kind, title, text } }) => ({
+    ids: [draws[i].id, draws[j].id], kind, title,
+    text: local(locale,
+      `${positions[i].label}: ${cited(draws[i], locale)}. ${positions[j].label}: ${cited(draws[j], locale)}. ${text}`,
+      `${positions[i].label}：${cited(draws[i], locale)}；${positions[j].label}：${cited(draws[j], locale)}。${text}`),
+  }));
 }
-export const suitDomains: Record<string, string> = {
-  wands: 'creative energy and action',
-  cups: 'feelings and relationships',
-  swords: 'thoughts, decisions, and communication',
-  pentacles: 'work, money, and daily care',
-};
-const chineseSuitDomains: Record<string, string> = {
-  wands: '创造力与实际行动',
-  cups: '情感与人际关系',
-  swords: '思考、决定与沟通',
-  pentacles: '工作、财务与日常照顾',
+
+/** What stands out across the whole spread. Thresholds sit above what a random draw usually gives. */
+function spreadPatterns(draws: DrawnCard[], locale: Locale): string[] {
+  const n = draws.length;
+  const limit = (three: number, five: number, celtic: number, annual: number) => n === 3 ? three : n === 5 ? five : n === 10 ? celtic : annual;
+  const found = draws.map(draw => cardById.get(draw.id)!);
+  const minors = found.filter(card => card.suit);
+  const majorCount = n - minors.length;
+  const tally = <T,>(values: T[]) => [...values.reduce((map, value) => map.set(value, (map.get(value) ?? 0) + 1), new Map<T, number>())].sort((a, b) => b[1] - a[1]);
+  const patterns: string[] = [];
+
+  if (majorCount >= limit(2, 3, 5, 6)) patterns.push(local(locale,
+    `${majorCount} of ${n} cards are Major Arcana, so this touches a larger life theme.`,
+    `${n}张牌中有${majorCount}张大阿尔卡那，说明这关系到更大的人生课题。`));
+  const [suit, suitTotal] = tally(minors.map(card => card.suit!))[0] ?? ['', 0];
+  if (suitTotal >= limit(2, 3, 4, 5)) patterns.push(local(locale,
+    `${capitalize(suit)} lead, so the weight falls on ${suitDomains[suit]?.[0]}.`,
+    `${suitNames[suit]}最多，重心落在${suitDomains[suit]?.[1]}。`));
+  const [rank, rankTotal] = tally(minors.map(card => card.number))[0] ?? [0, 0];
+  if (rankTotal >= limit(2, 2, 3, 3)) {
+    const [plural, zh, en, zhMeaning] = ranks[rank - 1];
+    patterns.push(local(locale, `${counts[rankTotal][0]} ${plural} point to ${en}.`, `${counts[rankTotal][1]}张${zh}，提示${zhMeaning}。`));
+  }
+  if (minors.filter(card => card.number > 10).length >= limit(2, 3, 5, 6)) patterns.push(local(locale,
+    'Several court cards suggest that people, or the roles you play, matter here.', '宫廷牌较多，说明人物或你所扮演的角色很关键。'));
+  if (draws.filter(draw => draw.reversed).length >= limit(3, 4, 7, 9)) patterns.push(local(locale,
+    'Most cards are reversed, so much of this is still working itself out.', '多数牌是逆位，说明很多事还在内部酝酿。'));
+  if (n >= 10) {
+    const missing = Object.keys(suitDomains).find(name => !minors.some(card => card.suit === name));
+    if (missing) patterns.push(local(locale,
+      `No ${capitalize(missing)} appear, so check whether ${suitDomains[missing][0]} are being left out.`,
+      `没有出现${suitNames[missing]}，看看是否忽略了${suitDomains[missing][1]}。`));
+  }
+  if (!majorCount && n >= 5) patterns.push(local(locale,
+    'With no Major Arcana, this is about everyday choices you can adjust.', '没有大阿尔卡那，说明这关乎日常中可以调整的选择。'));
+  return patterns.slice(0, 2);
+}
+
+const arcs: Record<`${Tone}-${Tone}`, [string, string]> = {
+  'ease-ease': ['The direction stays supportive, so protect what already works.', '整体走向平稳有利，守住已经有效的部分。'],
+  'ease-hard': ['It moves from strength toward a test, so prepare early.', '它从顺势走向考验，宜早做准备。'],
+  'hard-ease': ['The direction is from strain toward ease.', '整体从紧绷走向舒缓。'],
+  'hard-hard': ['The strain will not lift by itself, so something in the approach has to change.', '压力不会自行消散，需要改变应对的方式。'],
 };
 
 export function summarizeReading(draws: DrawnCard[], locale: Locale = 'en', spread: SpreadContext = {}): string {
-  if (draws.length !== spreadCount(spread.spreadId)) return '';
-  const pos = getPositions(locale, spread);
-  const majorCount = draws.filter(d => cardById.get(d.id)!.arcana === 'major').length;
-  const majorThreshold = draws.length === 3 ? 2 : draws.length === 5 ? 3 : draws.length === 10 ? 4 : 5;
-  const opening = majorCount >= majorThreshold
-    ? local(locale, 'Several Major Arcana cards show that a bigger life chapter is shifting.', '多张大阿尔卡那牌出现，说明你正处在人生阶段的重要转折期。')
-    : majorCount === 0
-      ? local(locale, 'This reading focuses on everyday choices, relationships, and daily habits.', '这次解读聚焦在日常的选择、人际相处与生活习惯。')
-      : local(locale, 'A larger life theme is playing out through your day-to-day experiences.', '一个重要的人生主题，正在你的日常经历与选择中展开。');
-
-  if (spread.spreadId === 'annual') {
-    const guide = draws[12];
-    return local(
-      locale,
-      `${opening} Your overall guide for the year is ${cardLabel(guide, locale)}, centering the next twelve months on ${meaningFor(guide, locale).keywords[0].toLowerCase()}. The year opens in ${pos[0].label} with ${cardLabel(draws[0], locale)} (${meaningFor(draws[0], locale).keywords[0].toLowerCase()}), reaches a mid-year turning point in ${pos[6].label} with ${cardLabel(draws[6], locale)} (${meaningFor(draws[6], locale).keywords[0].toLowerCase()}), and wraps up in ${pos[11].label} with ${cardLabel(draws[11], locale)} (${meaningFor(draws[11], locale).keywords[0].toLowerCase()}). Throughout these months, keep this steady practice in mind: ${meaningFor(guide, locale).advice}`,
-      `${opening}这一年的全年指引是${cardLabel(guide, locale)}，将「${meaningFor(guide, locale).keywords[0]}」作为未来十二个月的核心主线。旅程从${pos[0].label}的${cardLabel(draws[0], locale)}（${meaningFor(draws[0], locale).keywords[0]}）开启，在年中${pos[6].label}迎来${cardLabel(draws[6], locale)}（${meaningFor(draws[6], locale).keywords[0]}）的转折，并在${pos[11].label}以${cardLabel(draws[11], locale)}（${meaningFor(draws[11], locale).keywords[0]}）收束。在这一年里，不妨把这句话当作日常的支点：${meaningFor(guide, locale).advice}`,
-    );
-  }
-  if (spread.spreadId === 'three') {
-    return local(
-      locale,
-      `${opening} Looking back, ${cardLabel(draws[0], locale)} shows how ${meaningFor(draws[0], locale).keywords[0].toLowerCase()} shaped where you stand today. In the present, ${cardLabel(draws[1], locale)} brings ${meaningFor(draws[1], locale).keywords[0].toLowerCase()} to the center and suggests: ${meaningFor(draws[1], locale).advice} Ahead, ${cardLabel(draws[2], locale)} points toward ${meaningFor(draws[2], locale).keywords[0].toLowerCase()} as a direction you can shape with your next choice.`,
-      `${opening}回顾过去，${cardLabel(draws[0], locale)}显示${meaningFor(draws[0], locale).keywords[0]}如何影响了你今天的处境。来到当下，${cardLabel(draws[1], locale)}将${meaningFor(draws[1], locale).keywords[0]}放在中心位置，并建议你：${meaningFor(draws[1], locale).advice}展望未来，${cardLabel(draws[2], locale)}指向${meaningFor(draws[2], locale).keywords[0]}的趋势，而你当下的选择依然可以改变它的走向。`,
-    );
-  }
-  if (spread.spreadId === 'celtic') {
-    return local(
-      locale,
-      `${opening} At the center of the cross, ${cardLabel(draws[0], locale)} highlights ${meaningFor(draws[0], locale).keywords[0].toLowerCase()}, crossed by the challenge of ${cardLabel(draws[1], locale)} (${meaningFor(draws[1], locale).keywords[0].toLowerCase()}). Deeper down, ${cardLabel(draws[2], locale)} (${meaningFor(draws[2], locale).keywords[0].toLowerCase()}) and past influence ${cardLabel(draws[3], locale)} show how this situation took shape, while ${cardLabel(draws[4], locale)} reflects your aim for ${meaningFor(draws[4], locale).keywords[0].toLowerCase()} and ${cardLabel(draws[5], locale)} brings ${meaningFor(draws[5], locale).keywords[0].toLowerCase()} into the near future. Along the staff, your approach in ${cardLabel(draws[6], locale)} meets ${meaningFor(draws[7], locale).keywords[0].toLowerCase()} from ${cardLabel(draws[7], locale)} around you and ${meaningFor(draws[8], locale).keywords[0].toLowerCase()} in ${cardLabel(draws[8], locale)}. Together, they point toward ${cardLabel(draws[9], locale)} and ${meaningFor(draws[9], locale).keywords[0].toLowerCase()} as a path you can actively shape: ${meaningFor(draws[6], locale).advice}`,
-      `${opening}在牌阵中心，${cardLabel(draws[0], locale)}点出当下的${meaningFor(draws[0], locale).keywords[0]}，并与代表挑战的${cardLabel(draws[1], locale)}（${meaningFor(draws[1], locale).keywords[0]}）交汇。往深处看，深层原因${cardLabel(draws[2], locale)}（${meaningFor(draws[2], locale).keywords[0]}）与过去的影响${cardLabel(draws[3], locale)}说明了局面的由来；同时，${cardLabel(draws[4], locale)}映照出你对${meaningFor(draws[4], locale).keywords[0]}的目标，而${cardLabel(draws[5], locale)}则把${meaningFor(draws[5], locale).keywords[0]}带入近期发展。在右侧牌列中，代表你应对方式的${cardLabel(draws[6], locale)}，回应着周围环境中的${cardLabel(draws[7], locale)}（${meaningFor(draws[7], locale).keywords[0]}）与希望和担忧中的${cardLabel(draws[8], locale)}（${meaningFor(draws[8], locale).keywords[0]}）。整体而言，牌阵指向${cardLabel(draws[9], locale)}所代表的${meaningFor(draws[9], locale).keywords[0]}，而你可以通过行动去调整方向：${meaningFor(draws[6], locale).advice}`,
-    );
-  }
-  return local(
-    locale,
-    `${opening} ${cardLabel(draws[0], locale)} puts ${meaningFor(draws[0], locale).keywords[0].toLowerCase()} at the center right now. The challenge, ${cardLabel(draws[1], locale)}, asks how you handle ${meaningFor(draws[1], locale).keywords[0].toLowerCase()}. Underneath, ${cardLabel(draws[2], locale)} points to ${meaningFor(draws[2], locale).keywords[0].toLowerCase()} as a deeper influence worth noticing. Your guidance, ${cardLabel(draws[3], locale)}, suggests: ${meaningFor(draws[3], locale).advice} With this guidance in mind, ${cardLabel(draws[4], locale)} offers ${meaningFor(draws[4], locale).keywords[0].toLowerCase()} as a possible direction, not a fixed outcome.`,
-    `${opening}${cardLabel(draws[0], locale)}将${meaningFor(draws[0], locale).keywords[0]}放在当下的中心。作为挑战，${cardLabel(draws[1], locale)}提醒你留意如何应对${meaningFor(draws[1], locale).keywords[0]}。在深层，${cardLabel(draws[2], locale)}指出${meaningFor(draws[2], locale).keywords[0]}是值得关注的潜在原因。作为建议，${cardLabel(draws[3], locale)}提示：${meaningFor(draws[3], locale).advice}结合这份建议，${cardLabel(draws[4], locale)}带来的${meaningFor(draws[4], locale).keywords[0]}是一种可能的发展方向，而非注定的结果。`,
-  );
+  const spreadId = spread.spreadId ?? 'five';
+  if (draws.length !== spreadCount(spreadId)) return '';
+  const c = draws.map(draw => cited(draw, locale));
+  const arc = (from: number, to: number) => local(locale, ...arcs[`${toneOf(draws[from])}-${toneOf(draws[to])}`]);
+  const story: Record<SpreadId, () => string[]> = {
+    three: () => [
+      local(locale, `${c[0]} set this up, ${c[1]} is where you stand, and ${c[2]} is where it is heading.`, `${c[0]}铺垫了过去，${c[1]}是你此刻的位置，${c[2]}则是接下来的方向。`),
+      arc(0, 2),
+    ],
+    five: () => [
+      local(locale, `${c[0]} is the heart of this, crossed by ${c[1]}. Beneath both lies ${c[2]}. What you can work on is ${c[3]}, and the path leads toward ${c[4]}.`, `核心是${c[0]}，迎面而来的阻碍是${c[1]}，底下的原因是${c[2]}。你可以着力的是${c[3]}，前方通向${c[4]}。`),
+      arc(0, 4),
+    ],
+    celtic: () => [
+      local(locale, `At the heart, ${c[0]} is crossed by ${c[1]}. Your aim is colored by ${c[4]}, and your approach by ${c[6]}. The path leads toward ${c[9]}.`, `核心是${c[0]}，与它交错的阻碍是${c[1]}。影响目标的是${c[4]}，影响应对方式的是${c[6]}，前方通向${c[9]}。`),
+      arc(0, 9),
+    ],
+    annual: () => {
+      const months = getPositions(locale, spread);
+      const hard = (from: number) => draws.slice(from, from + 6).filter(draw => toneOf(draw) === 'hard').length;
+      const difference = hard(0) - hard(6);
+      return [
+        local(locale, `${c[12]} ${toneOf(draws[12]) === 'ease' ? 'guides the year' : 'sets the lesson for the year'}. It opens in ${months[0].label} with ${c[0]} and closes in ${months[11].label} with ${c[11]}.`, `${toneOf(draws[12]) === 'ease' ? '全年指引' : '全年课题'}是${c[12]}。${months[0].label}以${c[0]}开启，${months[11].label}以${c[11]}收束。`),
+        difference >= 2 ? local(locale, 'The first half asks more of you; the second gives more room.', '前半年要求更多，后半年更有余地。')
+          : difference <= -2 ? local(locale, 'The first half gives more room; the second asks more of you.', '前半年较为从容，后半年要求更多。')
+          : local(locale, 'Demanding and supportive months are spread fairly evenly.', '费力与顺心的月份分布得比较均匀。'),
+      ];
+    },
+  };
+  return [...spreadPatterns(draws, locale), ...story[spreadId]()].join(local(locale, ' ', ''));
 }
 
 export function interpretPosition(draw: DrawnCard, index: number, locale: Locale = 'en', spread: SpreadContext = {}) {
-  const meaning = meaningFor(draw, locale);
-  const keyword = meaning.keywords[0];
   const position = getPositions(locale, spread)[index];
   if (!position) throw new Error('Unknown spread position');
-
-  const roleExplanations: Record<PositionRole, [string, string]> = {
-    present: [
-      `In the present position, ${keyword.toLowerCase()} is a key theme in your current situation. Look for one real example in your day-to-day life before deciding what to do next.`,
-      `在当前处境的位置，「${keyword}」点出了眼下最值得留意的主题。先在日常生活中找一个具体的例子，再决定下一步怎么做。`,
-    ],
-    challenge: [
-      `As a challenge, ${keyword.toLowerCase()} may be hard to reach, pushed too far, or asking for a different approach. This position shows what to work with rather than labeling the card as bad.`,
-      `作为阻碍与挑战，「${keyword}」可能正显得受阻、用力过猛，或需要换一种方式应对。这个位置指出需要调整的课题，并不代表这张牌不好。`,
-    ],
-    root: [
-      `As a deeper influence, ${keyword.toLowerCase()} points to an older habit, belief, or unspoken need beneath the surface. Check how it matches your own experience.`,
-      `作为深层原因，「${keyword}」提醒你看看表面之下的旧习惯、想法或尚未满足的需要，并结合自己的真实经历来核对。`,
-    ],
-    advice: [
-      `In the advice position, ${keyword.toLowerCase()} shows what your next step should focus on. Try this card’s practical guidance as a small experiment within your control.`,
-      `在行动建议的位置，「${keyword}」点出了下一步最该关注的方向。不妨把这张牌的建议当作一个在可控范围内的小尝试。`,
-    ],
-    future: spread.spreadId === 'celtic' && index === 5
-      ? [
-          `In the near future position, ${keyword.toLowerCase()} highlights what is likely to come up soon. Noticing it early helps you meet it with a calm, steady response.`,
-          `在近期发展的位置，「${keyword}」提示接下来短期内可能出现的动向。提前留意它，能帮你更从容地应对。`,
-        ]
-      : [
-          `As a possible outcome, ${keyword.toLowerCase()} shows where things are heading if current patterns continue. Your choices and changing circumstances can still reshape it.`,
-          `作为可能的发展，「${keyword}」展现了按目前趋势延续下去的方向。你的选择与环境变化，随时可以改变这一走向。`,
-        ],
-    past: [
-      `In the past position, ${keyword.toLowerCase()} points to an earlier experience or habit that helped shape where things stand today.`,
-      `在过去的影响位置，「${keyword}」点出了促成今日局面的过往经历或习惯。`,
-    ],
-    aims: [
-      `As your conscious aim, ${keyword.toLowerCase()} reflects what you are hoping to build or protect. Check whether this goal still matches what matters most to you.`,
-      `在内心的目标位置，「${keyword}」映照出你希望实现或守护的方向。不妨确认这个目标是否依然符合你真正看重的事。`,
-    ],
-    self: [
-      `In your approach position, ${keyword.toLowerCase()} describes the attitude and habits you are bringing to the situation, and how you might adjust your response.`,
-      `在你的应对方式位置，「${keyword}」描述了你目前面对现状的态度与习惯，也提示你可以怎样调整回应。`,
-    ],
-    environment: [
-      `In the environment position, ${keyword.toLowerCase()} points to the mood, support, or real limits coming from the people and conditions around you.`,
-      `在周围环境的位置，「${keyword}」提示了身边的人际氛围、外部支持或现实限制带来的影响。`,
-    ],
-    hopes: [
-      `In hopes and fears, ${keyword.toLowerCase()} highlights a strong wish or worry coloring how you see the situation. Separate this feeling from what you can verify.`,
-      `在希望与担忧的位置，「${keyword}」点出了正在影响你判断的愿望或顾虑。试着把这份心情与能够核实的事实分开。`,
-    ],
-    guide: [
-      `As your overall guide for the year, ${keyword.toLowerCase()} offers a steady anchor and mindset you can return to throughout the next twelve months.`,
-      `作为全年指引，「${keyword}」为你提供了一年里稳定的重心与心态，随时可以在需要时回到这里。`,
-    ],
-    month: [
-      `For ${position.label}, ${keyword.toLowerCase()} sets the main focus to watch for and work with during this month.`,
-      `在${position.label}，「${keyword}」是这个月最值得留意和顺势调整的重点。`,
-    ],
-  };
-
-  const explanation = local(locale, ...roleExplanations[position.role]);
+  const other = { ...draw, reversed: !draw.reversed };
   return {
     draw,
     position,
-    meaning,
-    explanation,
-    orientation: draw.reversed
-      ? local(
-          locale,
-          'Because this card is reversed, its energy may be turned inward, delayed, pushed too far, or ready to let go. Focus on its specific message rather than seeing it as bad luck.',
-          '这张牌处于逆位，说明它的力量可能转向内心、暂时受阻、用力过猛，或正在慢慢放下。请看它的具体提醒，而不必当作坏运气。',
-        )
-      : local(
-          locale,
-          'This card is upright, so its theme is showing up openly. Read its meaning together with the question of this position.',
-          '这张牌处于正位，说明它的主题正在自然展现。请结合当前牌位的问题来理解它的牌义。',
-        ),
+    meaning: meaningFor(draw, locale),
+    explanation: explainPosition(
+      spread.spreadId === 'celtic' && index === 5 ? 'near' : position.role,
+      toneOf(draw), toneOf(other), keywordOf(draw, locale), keywordOf(other, locale), locale,
+    ),
   };
 }
 
 export function buildReading(draws: DrawnCard[], question = '', locale: Locale = 'en', spread: SpreadContext & { topic?: ReadingTopic | 'auto' } = {}) {
   if (draws.length !== spreadCount(spread.spreadId)) throw new Error('Wrong card count for spread');
-  const guidance = spread.spreadId === 'three' ? 1 : spread.spreadId === 'celtic' ? 6 : spread.spreadId === 'annual' ? 12 : 3;
+  const guidance = draws[spread.spreadId === 'three' ? 1 : spread.spreadId === 'celtic' ? 6 : spread.spreadId === 'annual' ? 12 : 3];
   const context = topicContext(question, locale, spread.topic);
+  const positions = getPositions(locale, spread);
+  const seen = new Set<string>();
   return {
     context,
-    summary: `${summarizeReading(draws, locale, spread)} ${context.lens}`,
+    summary: summarizeReading(draws, locale, spread),
     cards: draws.map((draw, index) => {
       const card = interpretPosition(draw, index, locale, spread);
-      return {
-        ...card,
-        application: applyMeaning(card.meaning, card.position.role, context.topic, locale),
-      };
+      const tip = topicTip(card.meaning, context.topic, locale);
+      // Cards with the same main theme share a tip. Show it once.
+      const application = seen.has(tip) ? '' : tip;
+      seen.add(tip);
+      return { ...card, application };
     }),
     quarters: spread.spreadId === 'annual' ? [0, 3, 6, 9].map(start => {
       const group = draws.slice(start, start + 3);
@@ -357,17 +351,13 @@ export function buildReading(draws: DrawnCard[], question = '', locale: Locale =
       group.forEach(d => meaningFor(d, locale).themes.forEach(t => themes.set(t, (themes.get(t) ?? 0) + 1)));
       const repeated = [...themes].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).map(([t]) => themeName(t, locale));
       return {
-        title: `${getPositions(locale, spread)[start].label} – ${getPositions(locale, spread)[start + 2].label}`,
-        text: group.map((d, i) => local(
-          locale,
-          `${getPositions(locale, spread)[start + i].label}: ${cardLabel(d, locale)} (${meaningFor(d, locale).keywords[0].toLowerCase()}). ${meaningFor(d, locale).advice}`,
-          `${getPositions(locale, spread)[start + i].label}：${cardLabel(d, locale)}（${meaningFor(d, locale).keywords[0]}）。${meaningFor(d, locale).advice}`,
-        )).join(' '),
+        title: `${positions[start].label} – ${positions[start + 2].label}`,
+        text: group.map((d, i) => local(locale, `${positions[start + i].label}: ${cited(d, locale)}.`, `${positions[start + i].label}：${cited(d, locale)}。`)).join(local(locale, ' ', '')),
         themes: repeated,
       };
     }) : [],
     connections: connectReading(draws, locale, spread),
-    nextStep: meaningFor(draws[guidance], locale).advice,
-    reflection: `${getCard(draws[guidance].id, locale).name} · ${meaningFor(draws[guidance], locale).keywords.join(' / ')}: ${context.prompt}`,
+    nextStep: meaningFor(guidance, locale).advice,
+    reflection: local(locale, `With “${keywordOf(guidance, locale)}” in mind: ${context.prompt}`, `带着「${keywordOf(guidance, locale)}」想一想：${context.prompt}`),
   };
 }

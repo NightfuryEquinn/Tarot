@@ -45,7 +45,7 @@ export function PositionGuide({ spread }: { spread: SpreadContext }) {
       <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-8 sm:py-6">
         <div>
           <p className="mb-2 text-sm text-gold">{t('Position guide', '牌位说明')}</p>
-          <h2 id={`${id}-title`} className="font-display text-3xl sm:text-4xl">{spreadName(spread.spreadId ?? 'five', locale)}</h2>
+          <h2 id={`${id}-title`} className="font-display text-2xl sm:text-3xl">{spreadName(spread.spreadId ?? 'five', locale)}</h2>
         </div>
         <button ref={closeButton} type="button" className={iconButton} aria-label={t('Close position guide', '关闭牌位说明')}
           onClick={() => closeDialog(dialog.current)}><Icon name="close" /></button>

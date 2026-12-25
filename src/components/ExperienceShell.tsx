@@ -239,6 +239,7 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
           <nav aria-label={t("Main navigation", "主导航")}>
             {[
               ["/#ritual", t("The Ritual", "开始解读")],
+              ["/rituals/", t("Past Rituals", "过往解读")],
               ["/cards/", t("The Deck", "牌库")],
               ["/history/", t("History & Stories", "历史与故事")],
               ["/cards/#credits", t("Credits", "鸣谢")],

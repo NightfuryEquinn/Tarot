@@ -4,14 +4,12 @@ import {
   useContext,
   useEffect,
   useState,
-  useRef,
-  useId,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
 import { interfaceChinese, type CopyKey } from "@/data/interface.zh-CN";
 import type { Locale } from "@/lib/locale";
+import { Dropdown } from "./Dropdown";
 const LanguageContext = createContext<{
   locale: Locale;
   setLocale: (locale: Locale) => void;
@@ -45,6 +43,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (/^\/history\/[^/]+/.test(pathname)) return;
+    if (pathname.startsWith('/rituals')) {
+      document.title = locale === 'en' ? 'Past Rituals · Midnight Arcana' : '过往解读 · 午夜塔罗';
+      document.querySelector('meta[name=description]')?.setAttribute('content', locale === 'en' ? 'Look back at the readings saved on this device.' : '回顾保存在此设备上的解读。');
+      return;
+    }
     if (pathname === '/history' || pathname === '/history/') {
       document.title = locale === 'en' ? 'History & Stories · Midnight Arcana' : '历史与故事 · 午夜塔罗';
       document.querySelector('meta[name=description]')?.setAttribute('content', locale === 'en' ? 'Discover the history, art, and symbolism behind all 78 tarot cards.' : '探索78张塔罗牌背后的历史、艺术与象征。');
@@ -90,72 +93,6 @@ export function useLanguage() {
 }
 export function LanguageSwitch() {
   const { locale, setLocale } = useLanguage();
-  const options = [{ value: "en", label: "English" }, { value: "zh-CN", label: "简体中文" }] as const;
-  const [above, setAbove] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const id = useId();
-  const selected = options.findIndex(option => option.value === locale);
-  const close = (restoreFocus = false) => {
-    setOpen(false);
-    if (restoreFocus) trigger.current?.focus();
-  };
-  const choose = (index: number) => {
-    setLocale(options[index].value);
-    close(true);
-  };
-  useEffect(() => {
-    if (open) list.current?.querySelectorAll<HTMLElement>('[role="option"]')[active]?.focus();
-  }, [open, active]);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    const rect = trigger.current?.getBoundingClientRect();
-    if (rect) setAbove(window.innerHeight - rect.bottom < 105 && rect.top > 105);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); close(true); }
-    else if (event.key === "Tab" && open) close(true);
-    else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      event.preventDefault();
-      setActive(event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
-        : !open ? selected : (active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
-      setOpen(true);
-    } else if (open && (event.key === "Enter" || event.key === " ")) {
-      event.preventDefault(); choose(active);
-    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const index = options.findIndex(option => option.label.toLowerCase().startsWith(event.key.toLowerCase()));
-      if (index >= 0) { event.preventDefault(); setActive(index); setOpen(true); }
-    }
-  };
-  return (
-    <div ref={root} className="relative z-30 shrink-0" onKeyDown={onKeyDown}
-      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-      <button ref={trigger} type="button" role="combobox" aria-label="Language / 语言"
-        aria-expanded={open} aria-controls={id} aria-haspopup="listbox"
-        className="flex min-h-11 min-w-28 items-center justify-between gap-2 rounded-sm border border-line bg-ink px-3 text-sm text-parchment hover:border-gold/50"
-        onClick={() => { setActive(selected); setOpen(!open); }}
-      >
-        {options[selected].label}
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" data-select-chevron>
-          <path d="m2 4 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-      </button>
-      <ul inert={!open} data-open={open} data-above={above} data-lenis-prevent ref={list} id={id} role="listbox" aria-label="Language / 语言"
-        className="select-panel absolute right-0 top-full mt-2 w-40 rounded-sm border border-gold/30 bg-panel p-1 shadow-xl">
-        {options.map((option, index) => <li key={option.value} role="option" aria-selected={locale === option.value}
-          tabIndex={-1} onClick={() => choose(index)} onFocus={() => setActive(index)}
-          className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 text-sm hover:bg-gold/10 focus:bg-gold/10 focus:outline-none ${locale === option.value ? "text-gold" : "text-parchment"}`}>
-          {option.label}<span aria-hidden="true">{locale === option.value ? "✓" : ""}</span>
-        </li>)}
-      </ul>
-    </div>
-  );
+  return <Dropdown<Locale> compact label="Language / 语言" value={locale} onChange={setLocale}
+    options={[{ value: "en", label: "English" }, { value: "zh-CN", label: "简体中文" }]} />;
 }

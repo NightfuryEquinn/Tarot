@@ -15,22 +15,22 @@ Images are resized to 480 pixels wide and saved as WebP, with no cropping or rec
 
 ## Fonts
 
-Fonts are Latin-subset variable WOFF2 files from Google Fonts, served locally under the **SIL Open Font License 1.1**, which allows redistribution and web embedding.
+All text uses Noto Serif, with Noto Serif SC for Chinese. The files are variable WOFF2 subsets from Google Fonts, served locally under the **SIL Open Font License 1.1**, which allows redistribution and web embedding.
 
 | Font | Local file | Weights / style | License |
 | --- | --- | --- | --- |
-| Cormorant Garamond | `public/fonts/cormorant-garamond-latin.woff2` | 300–700, normal | `public/fonts/CormorantGaramond-OFL.txt` |
-| Cormorant Garamond | `public/fonts/cormorant-garamond-italic-latin.woff2` | 300–700, italic | Same license |
-| Manrope | `public/fonts/manrope-latin.woff2` | 200–800, normal | `public/fonts/Manrope-OFL.txt` |
+| Noto Serif | `public/fonts/noto-serif-latin.woff2` | 400–700, normal | `public/fonts/NotoSerif-OFL.txt` |
+| Noto Serif | `public/fonts/noto-serif-italic-latin.woff2` | 400–700, italic | Same license |
+| Noto Serif SC | `public/fonts/noto-serif-sc.woff2` | 400–700, normal | `public/fonts/NotoSerifSC-OFL.txt` |
 
-- Cormorant Garamond: https://github.com/google/fonts/tree/main/ofl/cormorantgaramond
-- Manrope: https://github.com/google/fonts/tree/main/ofl/manrope
+- Noto Serif: https://github.com/google/fonts/tree/main/ofl/notoserif
+- Noto Serif SC: https://github.com/google/fonts/tree/main/ofl/notoserifsc
 
-Chinese text uses fonts installed on the device.
+The Chinese file holds every character used in `src/` plus the 3,755 common GB2312 characters. Other characters use a serif font installed on the device. After adding rare characters to the text, delete the file and run the script below.
 
 ## Downloading the assets again
 
-Run [`scripts/acquire-assets.py`](scripts/acquire-assets.py) with Python and Pillow. It contains the exact font URLs and downloads only missing files. Add `--mirror` to get the cards from the mirror.
+Run [`scripts/acquire-assets.py`](scripts/acquire-assets.py) with Python, Pillow, fonttools, and brotli. It contains the exact font URLs, builds the subsets, and downloads only missing files. Add `--mirror` to get the cards from the mirror.
 
 ## Music
 

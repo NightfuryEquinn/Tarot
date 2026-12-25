@@ -1,17 +1,21 @@
 "use client";
 
+import { Icon } from './Icon';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
-type Option<T extends string> = { value: T; label: string };
-export function Dropdown<T extends string>({ label, value, options, onChange }: {
+type Option<T extends string> = { value: T; label: string; hint?: string };
+export function Dropdown<T extends string>({ label, value, options, onChange, compact = false }: {
   label: string;
   value: T;
   options: readonly Option<T>[];
   onChange: (value: T) => void;
+  /** Hides the label visually and drops the form spacing. */
+  compact?: boolean;
 }) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const search = useRef({ text: '', time: 0 });
   const [above, setAbove] = useState(false);
   const [open, setOpen] = useState(false);
@@ -21,7 +25,8 @@ export function Dropdown<T extends string>({ label, value, options, onChange }: 
   useEffect(() => {
     if (!open) return;
     const rect = trigger.current?.getBoundingClientRect();
-    if (rect) setAbove(window.innerHeight - rect.bottom < Math.min(256, options.length * 44 + 12) && rect.top > window.innerHeight - rect.bottom);
+    const below = rect ? window.innerHeight - rect.bottom : Infinity;
+    if (rect) setAbove(below < (list.current?.offsetHeight ?? 0) + 16 && rect.top > below);
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -76,26 +81,26 @@ export function Dropdown<T extends string>({ label, value, options, onChange }: 
     }
   };
 
-  return <div ref={root} className={`relative my-5 ${open ? 'z-40' : 'z-30'}`}
+  return <div ref={root} className={`relative ${compact ? 'w-40' : 'my-5'} ${open ? 'z-40' : 'z-30'}`}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    <label id={`${id}-label`} htmlFor={`${id}-trigger`} className="mb-2 block text-sm text-gold">{label}</label>
+    <label id={`${id}-label`} htmlFor={`${id}-trigger`} className={compact ? 'sr-only' : 'mb-2 block text-sm'}>{label}</label>
     <button id={`${id}-trigger`} ref={trigger} type="button" role="combobox"
       aria-labelledby={`${id}-label`} aria-expanded={open} aria-controls={`${id}-list`}
       aria-haspopup="listbox" aria-activedescendant={open ? `${id}-option-${active}` : undefined}
-      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-sm border border-gold/30 bg-panel px-4 py-3 text-left text-sm text-parchment hover:border-gold/60"
+      className="field flex items-center justify-between gap-3 text-left"
       onKeyDown={onKeyDown} onClick={() => { setActive(selected); search.current.text = ''; setOpen(!open); }}>
       <span>{options[selected]?.label}</span>
       <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" data-select-chevron className="shrink-0">
         <path d="m2 4 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
       </svg>
     </button>
-    <ul inert={!open} data-open={open} data-above={above} data-lenis-prevent id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`}
-      className="select-panel absolute inset-x-0 top-full mt-2 max-h-64 overflow-y-auto rounded-sm border border-gold/30 bg-panel p-1 shadow-xl">
+    <ul ref={list} inert={!open} data-open={open} data-above={above} data-lenis-prevent id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`}
+      className="select-panel absolute inset-x-0 top-full mt-2 max-h-80 overflow-y-auto rounded-md border border-control bg-panel p-1 shadow-2xl">
       {options.map((option, index) => <li id={`${id}-option-${index}`} key={option.value}
         role="option" aria-selected={option.value === value}
         onPointerDown={event => event.preventDefault()} onClick={() => choose(index)}
-        className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm hover:bg-gold/10 ${active === index ? 'bg-gold/10' : ''} ${option.value === value ? 'text-gold' : 'text-parchment'}`}>
-        <span>{option.label}</span><span aria-hidden="true">{option.value === value ? '✓' : ''}</span>
+        data-active={active === index} className="select-option">
+        <span>{option.label}{option.hint && <small>{option.hint}</small>}</span>{option.value === value && <Icon name="check" size={18} />}
       </li>)}
     </ul>
   </div>;

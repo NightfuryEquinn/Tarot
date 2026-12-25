@@ -1,6 +1,7 @@
 "use client";
 import { titleCase } from "@/lib/titleCase";
 import { type SpreadContext } from '@/lib/spreads';
+import type { ReadingTopic } from "@/lib/topics";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { animate, createScope, stagger } from "animejs";
@@ -28,12 +29,16 @@ export function ReadingReport({
   question = "",
   reduced = true,
   onRestart,
+  past,
 }: {
-  spread?: SpreadContext;
+  spread?: SpreadContext & { topic?: ReadingTopic | "auto" };
   draws: DrawnCard[];
   question?: string;
   reduced?: boolean;
+  /** Leaves the report: starts over, or returns to the list for a past ritual. */
   onRestart: () => void;
+  /** Date of a saved ritual, when looking back at one. */
+  past?: string;
 }) {
   const { locale, t, copy } = useLanguage(),
     positions = getPositions(locale,spread);
@@ -58,18 +63,18 @@ export function ReadingReport({
   return (
     <main ref={root} id="main" className={"py-12 sm:py-20"}>
       <section
-        className={`${sectionWidth} outline-none [&>h2]:mb-10 [&>h2]:mt-4 [&>h2]:font-display [&>h2]:text-4xl [&>h2]:leading-tight sm:[&>h2]:text-6xl [&_em]:text-gold`}
+        className={`${sectionWidth} outline-none [&>h2]:mb-10 [&>h2]:mt-4 [&>h2]:font-display [&>h2]:text-3xl [&>h2]:leading-tight sm:[&>h2]:text-5xl [&_em]:text-gold`}
         id="reading"
         tabIndex={-1}
       >
-        <span className={eyebrow}>{copy("02 / YOUR READING")}</span>
-        <h1 className="relative mb-10 mt-4 w-fit font-display text-4xl leading-tight sm:text-6xl">
+        <span className={eyebrow}>{past ? `${t("PAST RITUAL", "过往解读")} · ${past}` : copy("02 / YOUR READING")}</span>
+        <h1 className="relative mb-10 mt-4 w-fit font-display text-3xl leading-tight sm:text-5xl">
           {copy("The Threads")} <em>{copy("Between the Cards.")}</em>
           {!reduced && <BurnReveal duration={800} />}
         </h1>
         <SpreadDiagram spread={spread} draws={draws} />
         <div data-report-enter className="mb-8 max-w-3xl space-y-3">
-          {question.trim() && <blockquote className="break-words font-display text-2xl italic text-parchment">“{question}”</blockquote>}
+          {question.trim() && <blockquote className="break-words font-display text-xl italic text-parchment">“{question}”</blockquote>}
           <p className="text-sm text-gold">{t("Reading focus", "解读视角")}: {reading.context.name}</p>
           <p className="text-sm leading-7 text-muted">
             {t("Your question gives a focus for this reading. Read each card through its position and whether it is upright or reversed, then see how the cards connect.", "你的问题为这次解读提供了重心。先结合牌位与正逆位理解每张牌，再看看牌与牌之间如何呼应。")}
@@ -78,7 +83,7 @@ export function ReadingReport({
         <div
           data-report-enter
           className={
-            "flex flex-col items-start gap-4 rounded-sm border-y border-line bg-gold/[0.03] p-6 sm:flex-row sm:gap-6 sm:p-8 [&>svg]:shrink-0 [&>svg]:text-gold [&_p]:mt-4 [&_p]:font-display [&_p]:text-2xl [&_p]:leading-relaxed"
+            "flex flex-col items-start gap-4 rounded-sm border-y border-line bg-gold/[0.03] p-6 sm:flex-row sm:gap-6 sm:p-8 [&>svg]:shrink-0 [&>svg]:text-gold [&_p]:mt-4 [&_p]:font-display [&_p]:text-xl [&_p]:leading-relaxed"
           }
         >
           <Icon name="sun" size={35} />
@@ -89,7 +94,7 @@ export function ReadingReport({
         </div>
         {reading.quarters.length > 0 && <section className="my-8 grid gap-5 md:grid-cols-2" aria-label={t('The year in four chapters','一年的四个阶段')}>
           {reading.quarters.map(q=><article key={q.title} className="rounded border border-line  p-5">
-            <h3 className="font-display text-2xl text-gold">{q.title}</h3>
+            <h3 className="font-display text-xl text-gold">{q.title}</h3>
             <p className="mt-3 text-sm leading-7 text-muted">{q.text}</p>
             {q.themes.length>0&&<p className="mt-3 text-sm text-gold">{t('Recurring themes','反复出现的主题')}: {q.themes.join(' · ')}</p>}
           </article>)}
@@ -126,7 +131,7 @@ export function ReadingReport({
                 </div>
                 <div
                   className={
-                    "min-w-0 [&>h3]:mt-4 [&>h3]:font-display [&>h3]:text-4xl sm:[&>h3]:text-5xl [&>p]:mt-4 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+                    "min-w-0 [&>h3]:mt-4 [&>h3]:font-display [&>h3]:text-3xl sm:[&>h3]:text-4xl [&>p]:mt-4 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
                   }
                 >
                   <span className={eyebrow}>
@@ -142,14 +147,13 @@ export function ReadingReport({
                   </div>
                   <p
                     className={
-                      "font-display text-xl! italic text-parchment/85!"
+                      "font-display text-lg! italic text-parchment/85!"
                     }
                   >
                     {interpretation.explanation}
                   </p>
                   <p>{meaning.text}</p>
-                  <p>{interpretation.application}</p>
-                  <p>{interpretation.orientation}</p>
+                  {interpretation.application && <p>{interpretation.application}</p>}
                   <div className={practicalNote}>
                     <Icon name="star" size={16} />
                     <p>
@@ -175,12 +179,12 @@ export function ReadingReport({
             );
           })}
         </div>
-        <div className={"mt-8 grid gap-6 lg:grid-cols-3"}>
+        <div className={`mt-8 grid gap-6 ${connections.length === 3 ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
           {connections.map((connection, i) => (
             <article
               data-report-enter
               className={
-                "relative rounded-sm border border-line  p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+                "relative rounded-sm border border-line  p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-2xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
               }
               key={connection.ids.join("-")}
             >
@@ -189,17 +193,12 @@ export function ReadingReport({
               >
                 {String(i + 1).padStart(2,'0')} <Icon name="star" size={14} />
               </span>
-              {connection.kind !== "tension" && connection.relations.includes("tension") && (
-                <span className="mt-2 block text-sm text-gold">{copy("A USEFUL TENSION")}</span>
-              )}
               <span className={eyebrow}>
-                {connection.kind === "bridge"
-                  ? copy("MAJOR MEETS MINOR")
-                  : connection.kind === "tension"
-                    ? copy("A USEFUL TENSION")
-                    : connection.kind === "resonance"
-                      ? copy("A SHARED THREAD")
-                      : copy("ACROSS THE SPREAD")}
+                {connection.kind === "tension"
+                  ? copy("A USEFUL TENSION")
+                  : connection.kind === "resonance"
+                    ? copy("A SHARED THREAD")
+                    : copy("ACROSS THE SPREAD")}
               </span>
               <h3>{locale === "en" ? titleCase(connection.title) : connection.title}</h3>
               <p>{connection.text}</p>
@@ -219,7 +218,7 @@ export function ReadingReport({
         </div>
         <div
           className={
-            "py-16 text-center sm:py-24 [&>span]:text-4xl [&>span]:text-gold [&>h3]:my-7 [&>h3]:font-display [&>h3]:text-3xl [&>h3]:leading-tight sm:[&>h3]:text-5xl"
+            "py-16 text-center sm:py-24 [&>span]:text-3xl [&>span]:text-gold [&>h3]:my-7 [&>h3]:font-display [&>h3]:text-2xl [&>h3]:leading-tight sm:[&>h3]:text-4xl"
           }
         >
           <span>✧</span>
@@ -229,18 +228,18 @@ export function ReadingReport({
             <em>{copy("The Next Step Is Yours.")}</em>
           </h3>
           <button className={textButton} onClick={onRestart}>
-            {t("Start a new reading", "开始新的解读")}
+            {past ? t("Back to Past Rituals", "返回过往解读") : t("Start a new reading", "开始新的解读")}
             <Icon name="arrow" size={17} />
           </button>
         </div>
       </section>
-      <section
+      {!past && <section
         className={`${sectionWidth} border-t border-line pt-12`}
         id="about"
       >
         <div
           className={
-            "mb-8 flex flex-wrap items-end justify-between gap-6 [&_h2]:mt-4 [&_h2]:font-display [&_h2]:text-4xl [&_em]:text-gold"
+            "mb-8 flex flex-wrap items-end justify-between gap-6 [&_h2]:mt-4 [&_h2]:font-display [&_h2]:text-3xl [&_em]:text-gold"
           }
         >
           <div>
@@ -258,7 +257,7 @@ export function ReadingReport({
           <Link
             href="/cards/?arcana=major"
             className={
-              "group flex flex-col rounded-sm border border-line bg-gradient-to-br from-gold/5 to-transparent p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+              "group flex flex-col rounded-sm border border-line bg-gradient-to-br from-gold/5 to-transparent p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-2xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
             }
           >
             <div className={"mb-8 text-gold/70"}>
@@ -285,7 +284,7 @@ export function ReadingReport({
           <Link
             href="/cards/?arcana=minor"
             className={
-              "group flex flex-col rounded-sm border border-line  p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+              "group flex flex-col rounded-sm border border-line  p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-2xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
             }
           >
             <div
@@ -318,7 +317,7 @@ export function ReadingReport({
           </Link>
           <article
             className={
-              "rounded-sm border border-line p-7 [&>svg]:mb-8 [&>svg]:text-gold [&>h3]:my-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted [&_em]:text-gold"
+              "rounded-sm border border-line p-7 [&>svg]:mb-8 [&>svg]:text-gold [&>h3]:my-5 [&>h3]:font-display [&>h3]:text-2xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted [&_em]:text-gold"
             }
           >
             <Icon name="moon" size={35} />
@@ -340,7 +339,7 @@ export function ReadingReport({
             </span>
           </article>
         </div>
-      </section>
+      </section>}
       <section
         className={`${sectionWidth} mt-10 [&_summary]:min-h-11 [&_summary]:py-3 [&_summary]:text-sm [&_summary]:text-gold [&_p]:max-w-3xl [&_p]:pt-3 [&_p]:text-sm [&_p]:leading-7 [&_p]:text-muted`}
       >

@@ -41,12 +41,12 @@ export function HistoryArticle({ card, previous, next, story }: { card: HistoryC
       </aside>
       <article className="min-w-0 max-w-[68ch]">
         <p className={eyebrow}>{t('HISTORY & STORIES','历史与故事')} · {t('3–5 MIN READ','约3–5分钟阅读')}</p>
-        <h1 className="my-5 font-display text-5xl leading-tight sm:text-6xl">{name}</h1>
+        <h1 className="my-5 font-display text-4xl leading-tight sm:text-5xl">{name}</h1>
         <p className="mb-10 border-l-2 border-gold/60 pl-5 text-xl leading-9 text-parchment/90">{copy.teaser}</p>
         {sections.map(([id,en,zh])=><section key={id} id={id} className="mb-12 scroll-mt-8">
-          <h2 className="mb-5 font-display text-3xl text-parchment sm:text-4xl">{t(en,zh)}</h2>
+          <h2 className="mb-5 font-display text-2xl text-parchment sm:text-3xl">{t(en,zh)}</h2>
           {(id==='origin'||id==='evolution'||id==='today') && copy[id].map((paragraph,i)=><p key={i} className="mb-5 text-base leading-8 text-muted sm:text-lg sm:leading-9">{paragraph}</p>)}
-          {id==='symbols'&&<ul className="space-y-6">{copy.symbols.map((symbol,i)=><li key={symbol.name} className="flex gap-4 border-t border-line pt-5"><span aria-hidden="true" className="font-display text-3xl text-gold/70">0{i+1}</span><div><h3 className="mb-2 text-lg font-medium text-parchment">{locale === "en" ? titleCase(symbol.name) : symbol.name}</h3><p className="text-base leading-8 text-muted">{symbol.text}</p></div></li>)}</ul>}
+          {id==='symbols'&&<ul className="space-y-6">{copy.symbols.map((symbol,i)=><li key={symbol.name} className="flex gap-4 border-t border-line pt-5"><span aria-hidden="true" className="font-display text-2xl text-gold/70">0{i+1}</span><div><h3 className="mb-2 text-lg font-medium text-parchment">{locale === "en" ? titleCase(symbol.name) : symbol.name}</h3><p className="text-base leading-8 text-muted">{symbol.text}</p></div></li>)}</ul>}
           {id==='detail'&&<p className="border-y border-gold/30 py-6 text-lg leading-9 text-parchment/90">{copy.detail}</p>}
           {id==='sources'&&<><p className="mb-4 text-sm leading-7 text-muted">{t('Historical evidence, visible artwork, and later interpretation are different kinds of information. These references let you explore those layers. External source pages require an internet connection.','历史证据、画面本身与后来的诠释，是不同层次的信息。以下资料帮助你继续探索。外部资料页面需要联网访问。')}</p><ul className="space-y-3">{copy.sources.map((url,i)=><li key={url}><a href={url} className="inline-block break-words py-2 text-base text-gold underline underline-offset-4">{i+1}. {sourceLabel(url)} ↗</a></li>)}</ul></>}
         </section>)}

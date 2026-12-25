@@ -3,8 +3,9 @@ import { cancelDialog, closeDialog } from "@/lib/dialogMotion";
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { animate } from "animejs";
-import { emptyReading, getPositions, meaningFor, readingReducer, restoreReading, shuffleDeck } from "@/lib/reading";
+import { emptyReading, getPositions, meaningFor, readingReducer, restoreReading, shuffleDeck, type ReadingState } from "@/lib/reading";
 import { getCard } from "@/lib/locale";
+import { hasArchive, saveRitual } from "@/lib/pastRituals";
 import { nextReveal, resumeRitual, type RitualStage } from "@/lib/cinematic";
 import { spreadCount, spreadIds, spreadName } from "@/lib/spreads";
 import type { ReadingTopic } from "@/lib/topics";
@@ -20,6 +21,9 @@ import { RevealCard } from "./RevealCard";
 import { dialogStyle, eyebrow, iconButton, primary, secondary, sectionWidth, textButton } from "./ui";
 
 const STORAGE_KEY = "midnight-arcana.reading.v2";
+const archive = (reading: ReadingState) => saveRitual({
+  draws: reading.selected.map(index => reading.deck[index]), question: reading.question, spread: reading,
+});
 
 export function TarotExperience() {
   const { locale, t } = useLanguage();
@@ -55,6 +59,8 @@ export function TarotExperience() {
         const resumed = resumeRitual(saved);
         setStage(resumed.stage);
         setFocus(resumed.focus);
+        // A reading finished before past rituals existed.
+        if (resumed.stage === "reading" && !hasArchive()) archive(saved);
       }
     } catch {
       setNotice("storage");
@@ -113,6 +119,12 @@ export function TarotExperience() {
     }
   }
 
+  // Called once, when the last card turns. Saving in an effect would bring back deleted rituals on reload.
+  function complete() {
+    try { archive(reading); }
+    catch { setNotice("storage"); }
+  }
+
   function openReport() {
     finishReveal();
     setStage("reading");
@@ -129,6 +141,7 @@ export function TarotExperience() {
       revealLock.current = true;
       setBusy(true);
     }
+    if (remaining === 1) complete();
     dispatch({ type: "reveal", id: draws[index].id });
   }
 
@@ -156,19 +169,21 @@ export function TarotExperience() {
               <form className="ritual-form" onSubmit={event => { event.preventDefault(); shuffle(); }}>
                 <div className="ritual-fields">
                   <label htmlFor="intention">{t("Your question (optional)", "你的问题（可留空）")}</label>
-                  <textarea id="intention" rows={2} maxLength={300} value={reading.question}
+                  <textarea id="intention" className="field" aria-describedby="intention-note" rows={2} maxLength={300} value={reading.question}
                     onChange={event => dispatch({ type: "question", value: event.target.value })}
                     placeholder={t("What would you like to reflect on?", "你想思考些什么？")} />
-                  <p className="text-sm text-muted">{t("Your question stays on this device.", "你的问题只保存在此设备上。")}</p>
+                  <p id="intention-note" className="field-note text-sm text-muted">
+                    <span>{t("Your question stays on this device.", "你的问题只保存在此设备上。")}</span>
+                    {reading.question.length >= 240 && <span>{reading.question.length}/300</span>}
+                  </p>
                   <Dropdown label={t("Choose a spread", "选择牌阵")} value={reading.spreadId}
                     onChange={value => dispatch({ type: "spread", value })}
-                    options={spreadIds.map(value => ({ value, label: spreadName(value, locale) }))} />
-                  <p className="spread-help text-sm text-muted">{
-                    reading.spreadId === "three" ? t("Past influences, the present, and a possible way forward.", "过去的影响、当下的处境与可能的方向。")
-                      : reading.spreadId === "five" ? t("Five perspectives on one situation.", "从五个角度梳理同一个处境。")
-                      : reading.spreadId === "celtic" ? t("Ten positions for a closer look at a complex question.", "用十个牌位深入探索复杂的问题。")
-                      : t("Twelve months and an overall guide.", "十二个月的主题与全年指引。")
-                  }</p>
+                    options={spreadIds.map(value => ({ value, label: spreadName(value, locale), hint: {
+                      three: t("Past influences, the present, and a possible way forward.", "过去的影响、当下的处境与可能的方向。"),
+                      five: t("Five perspectives on one situation.", "从五个角度梳理同一个处境。"),
+                      celtic: t("Ten positions for a closer look at a complex question.", "用十个牌位深入探索复杂的问题。"),
+                      annual: t("Twelve months and an overall guide.", "十二个月的主题与全年指引。"),
+                    }[value] }))} />
                 </div>
                 <div className="ritual-preferences">
                   <h2 className="preference-heading">{t("Reading Preferences", "解读偏好")}</h2>
@@ -185,7 +200,7 @@ export function TarotExperience() {
                           ["relationships", "Relationships", "情感与关系"], ["work", "Work & study", "工作与学业"],
                           ["finances", "Money & resources", "金钱与资源"], ["growth", "Personal growth", "个人成长"],
                         ] as const).map(([value, en, zh]) => ({ value, label: t(en, zh) }))} />
-                      <label className="flex min-h-11 items-center gap-3 text-sm">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
                         <input type="checkbox" checked={reading.reversals} onChange={event => dispatch({ type: "reversals", value: event.target.checked })} />
                         {t("Include reversed cards", "包含逆位牌")}
                       </label>
@@ -242,7 +257,7 @@ export function TarotExperience() {
                   <div aria-live="polite" className="relative">
                     {revealed && <>
                       <p className={eyebrow}>{draw.reversed ? t("Reversed", "逆位") : t("Upright", "正位")}</p>
-                      <h2 className="my-2 font-display text-4xl">{card.name}</h2>
+                      <h2 className="my-2 font-display text-3xl">{card.name}</h2>
                       <p className="text-sm leading-7 text-muted">{meaningFor(draw, locale).keywords.join(" · ")}</p>
                       {busy && !reduced && <BurnReveal key={draw.id} duration={900} delay={1200} onFinish={finishReveal} />}
                     </>}
@@ -258,6 +273,7 @@ export function TarotExperience() {
                       <Icon name="arrow" size={17} />
                     </button>
                     {remaining > 1 && <button className={secondary} disabled={busy} onClick={() => {
+                      complete();
                       dispatch({ type: "revealRemaining" });
                       openReport();
                     }}>{t("Reveal Remaining", "翻开其余的牌")}</button>}
@@ -282,7 +298,9 @@ export function TarotExperience() {
       </div>}
       <dialog onCancel={cancelDialog} ref={restart} className={dialogStyle} aria-labelledby="restart-title">
         <h2 id="restart-title">{t("Start a New Reading?", "开始新的解读？")}</h2>
-        <p>{t("This clears your current cards and question.", "这会清除当前的牌阵与问题。")}</p>
+        <p>{remaining
+          ? t("This clears your current cards and question.", "这会清除当前的牌阵与问题。")
+          : t("You can find this reading again in Past Rituals.", "你可以在“过往解读”中再次查看这次解读。")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <button className={primary} onClick={reset}>{t("Start a new reading", "开始新的解读")}</button>
           <button className={secondary} onClick={() => closeDialog(restart.current)}>{t("Keep this reading", "保留本次解读")}</button>

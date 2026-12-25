@@ -164,7 +164,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         </h2>
         <p>
           {copy(
-            "All 78 cards and their meanings are saved on this device once the indicator reads “Ready offline.” Your question and current reading stay in this browser.",
+            "All 78 cards and their meanings are saved on this device once the indicator reads “Ready offline.” Your questions and past rituals stay in this browser.",
           )}
         </p>
         {!installed && (

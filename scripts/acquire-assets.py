@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acquire original 1909 RWS scans and OFL fonts. Requires Pillow.
+"""Acquire original 1909 RWS scans and OFL fonts. Requires Pillow, fonttools, and brotli.
 
 Run from any directory: python scripts/acquire-assets.py
 Downloads are a development-time operation; the application only uses local files.
@@ -83,21 +83,48 @@ def acquire_card(task):
     }
 
 
+def acquire_fonts():
+    """Subset Noto Serif to the characters this app needs. The full Chinese font is 25 MB."""
+    from fontTools.subset import Options, Subsetter
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    base = "https://raw.githubusercontent.com/google/fonts/main/ofl"
+    # Everything the interface uses, plus Latin-1, and the 3,755 common GB2312
+    # characters so that typed questions match too.
+    used = {char for path in (ROOT / "src").rglob("*.ts*") for char in path.read_text(encoding="utf-8")}
+    latin = {chr(code) for code in (*range(0x20, 0x7F), *range(0xA0, 0x180), *range(0x2010, 0x2028), 0x20AC, 0x2122)}
+    common = {bytes((row, cell)).decode("gb2312", "ignore") for row in range(0xB0, 0xD8) for cell in range(0xA1, 0xFF)}
+    fonts = {
+        "noto-serif-latin.woff2": ("notoserif/NotoSerif%5Bwdth,wght%5D.ttf", latin | used, {"wdth": 100, "wght": (400, 700)}),
+        "noto-serif-italic-latin.woff2": ("notoserif/NotoSerif-Italic%5Bwdth,wght%5D.ttf", latin | used, {"wdth": 100, "wght": (400, 700)}),
+        "noto-serif-sc.woff2": ("notoserifsc/NotoSerifSC%5Bwght%5D.ttf", common | used, {"wght": (400, 700)}),
+    }
+    for filename, (path, characters, axes) in fonts.items():
+        destination = ROOT / "public" / "fonts" / filename
+        if destination.exists():
+            continue
+        options = Options()
+        options.flavor = "woff2"
+        subsetter = Subsetter(options)
+        subsetter.populate(text="".join(characters))
+        font = TTFont(BytesIO(get(f"{base}/{path}")))
+        subsetter.subset(font)
+        font = instantiateVariableFont(font, axes)
+        font.flavor = "woff2"
+        font.save(destination)
+        print(f"Acquired {filename} ({destination.stat().st_size / 1024:.0f} KiB)", flush=True)
+    for filename, family in (("NotoSerif-OFL.txt", "notoserif"), ("NotoSerifSC-OFL.txt", "notoserifsc")):
+        destination = ROOT / "public" / "fonts" / filename
+        if not destination.exists():
+            destination.write_bytes(get(f"{base}/{family}/OFL.txt"))
+    print("Local fonts ready", flush=True)
+
+
 def main():
     (ROOT / "public" / "cards").mkdir(parents=True, exist_ok=True)
     (ROOT / "public" / "fonts").mkdir(parents=True, exist_ok=True)
-    fonts = {
-        "cormorant-garamond-latin.woff2": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2",
-        "cormorant-garamond-italic-latin.woff2": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2",
-        "manrope-latin.woff2": "https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSg.woff2",
-        "CormorantGaramond-OFL.txt": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/OFL.txt",
-        "Manrope-OFL.txt": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
-    }
-    for filename, url in fonts.items():
-        destination = ROOT / "public" / "fonts" / filename
-        if not destination.exists():
-            destination.write_bytes(get(url))
-    print("Local fonts ready", flush=True)
+    acquire_fonts()
     with ThreadPoolExecutor(max_workers=2 if USE_MIRROR else 1) as executor:
         records = list(executor.map(acquire_card, card_tasks()))
     assert len(records) == 78

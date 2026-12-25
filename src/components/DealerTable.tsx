@@ -329,9 +329,9 @@ export function DealerTable({ reading, phase, round, reduced, onShuffled, onResh
       {phase === "choose" && (
         <>
           <div className="fan-navigation">
-            <button className={textButton} type="button" disabled={inView.first <= 0} onClick={() => browse(inView.first - 1)} aria-label={t("Browse previous cards", "浏览前面的牌")}>←</button>
+            <button className={`${textButton} no-underline!`} type="button" disabled={inView.first <= 0} onClick={() => browse(inView.first - 1)} aria-label={t("Browse previous cards", "浏览前面的牌")}>←</button>
             <p className="text-sm text-muted">{t(`Cards ${inView.first + 1}–${inView.last + 1} of 78`, `第 ${inView.first + 1}–${inView.last + 1} 张，共 78 张`)}</p>
-            <button className={textButton} type="button" disabled={inView.last >= deck.length - 1} onClick={() => browse(inView.last + 1)} aria-label={t("Browse next cards", "浏览后面的牌")}>→</button>
+            <button className={`${textButton} no-underline!`} type="button" disabled={inView.last >= deck.length - 1} onClick={() => browse(inView.last + 1)} aria-label={t("Browse next cards", "浏览后面的牌")}>→</button>
           </div>
           <div className="tray-status" aria-live="polite">
             <p>{t(`${selected.length} of ${positions.length} chosen`, `已选 ${selected.length} 张，共 ${positions.length} 张`)}</p>

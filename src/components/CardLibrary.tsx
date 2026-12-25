@@ -7,6 +7,7 @@ import { localizedCards, getCard, themeName, suitNames } from "@/lib/locale";
 import { type TarotCard } from "@/data/cards";
 import { Icon } from "./Icon";
 import {
+  chip,
   eyebrow,
   iconButton,
   keywords,
@@ -76,7 +77,7 @@ export function CardLibrary() {
     <main id="main" className={`${sectionWidth} py-12 sm:py-20`}>
       <div
         className={
-          "relative mb-10 text-center [&>h1]:mt-5 [&>h1]:font-display [&>h1]:text-4xl [&>h1]:leading-[1.05] sm:[&>h1]:text-6xl [&_em]:text-gold [&>p]:mt-6 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+          "relative mb-10 text-center [&>h1]:mt-5 [&>h1]:font-display [&>h1]:text-3xl [&>h1]:leading-tight sm:[&>h1]:text-5xl [&_em]:text-gold [&>p]:mt-6 [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
         }
       >
         <span className={eyebrow}>
@@ -101,7 +102,7 @@ export function CardLibrary() {
       >
         <div
           className={
-            "flex flex-wrap gap-1.5 [&_button]:flex [&_button]:min-h-11 [&_button]:items-center [&_button]:gap-2 [&_button]:rounded-sm [&_button]:px-3 [&_button]:text-sm [&_button]:transition-colors [&_span]:text-sm [&_span]:text-gold/60"
+            "flex flex-wrap gap-2 [&_span]:text-muted"
           }
           role="group"
           aria-label={copy("Filter cards by arcana or suit")}
@@ -109,11 +110,7 @@ export function CardLibrary() {
           {categories.map(([value, label]) => (
             <button
               key={value}
-              className={
-                category === value
-                  ? "bg-gold/15 text-gold"
-                  : "text-muted hover:bg-parchment/5 hover:text-parchment"
-              }
+              className={chip}
               aria-pressed={category === value}
               onClick={() => setCategory(value)}
             >
@@ -123,7 +120,7 @@ export function CardLibrary() {
           ))}
           {category === "minor" && (
             <button
-              className="bg-gold/15 text-gold"
+              className={chip}
               aria-pressed="true"
               onClick={() => setCategory("all")}
             >
@@ -133,7 +130,7 @@ export function CardLibrary() {
         </div>
         <label
           className={
-            "flex min-h-12 items-center gap-3 rounded-sm border border-line bg-ink/70 px-4 text-muted [&>input]:min-w-0 [&>input]:flex-1 [&>input]:bg-transparent [&>input]:py-3 [&>input]:text-base sm:[&>input]:text-sm [&>input]:outline-none xl:w-72"
+            "field flex items-center gap-3 xl:max-w-80"
           }
         >
           <Icon name="search" size={18} />
@@ -169,7 +166,7 @@ export function CardLibrary() {
         {filtered.map((c) => (
           <button
             className={
-              "group flex min-w-0 flex-col items-stretch justify-start text-left [&>h2]:mt-2 [&>h2]:font-display [&>h2]:text-2xl [&>h2]:leading-tight [&>p]:mt-2 [&>p]:text-sm [&>p]:leading-5 [&>p]:text-muted"
+              "group flex min-w-0 flex-col items-stretch justify-start text-left [&>h2]:mt-2 [&>h2]:font-display [&>h2]:text-xl [&>h2]:leading-tight [&>p]:mt-2 [&>p]:text-sm [&>p]:leading-5 [&>p]:text-muted"
             }
             key={c.id}
             onClick={() => open(c)}
@@ -211,7 +208,7 @@ export function CardLibrary() {
       {!filtered.length && (
         <div
           className={
-            "py-20 text-center [&>svg]:mx-auto [&>svg]:text-gold [&>h2]:my-5 [&>h2]:font-display [&>h2]:text-4xl [&>p]:mb-6 [&>p]:text-sm [&>p]:text-muted"
+            "py-20 text-center [&>svg]:mx-auto [&>svg]:text-gold [&>h2]:my-5 [&>h2]:font-display [&>h2]:text-3xl [&>p]:mb-6 [&>p]:text-sm [&>p]:text-muted"
           }
         >
           <Icon name="search" size={32} />
@@ -232,7 +229,7 @@ export function CardLibrary() {
       )}
       <section
         className={
-          "mt-20 flex flex-col gap-5 border-t border-line pt-10 sm:flex-row sm:gap-8 [&>svg]:shrink-0 [&>svg]:text-gold [&_h2]:mb-4 [&_h2]:font-display [&_h2]:text-3xl [&_p]:max-w-3xl [&_p]:text-sm [&_p]:leading-7 [&_p]:text-muted"
+          "mt-20 flex flex-col gap-5 border-t border-line pt-10 sm:flex-row sm:gap-8 [&>svg]:shrink-0 [&>svg]:text-gold [&_h2]:mb-4 [&_h2]:font-display [&_h2]:text-2xl [&_p]:max-w-3xl [&_p]:text-sm [&_p]:leading-7 [&_p]:text-muted"
         }
         id="credits"
       >
@@ -308,7 +305,7 @@ export function CardLibrary() {
             </div>
             <div
               className={
-                "min-w-0 [&>h2]:my-4 [&>h2]:font-display [&>h2]:text-4xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+                "min-w-0 [&>h2]:my-4 [&>h2]:font-display [&>h2]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
               }
             >
               <span className={eyebrow}>
@@ -320,29 +317,21 @@ export function CardLibrary() {
               <Link href={`/history/${card.id}/`} className="inline-flex min-h-11 items-center py-2 text-sm text-gold hover:underline">{t('Discover this card’s story →', '探索这张牌的故事 →')}</Link>
               <div
                 className={
-                  "my-5 flex gap-2 [&>button]:min-h-11 [&>button]:rounded-sm [&>button]:border [&>button]:px-5 [&>button]:text-sm"
+                  "my-5 flex gap-2"
                 }
                 role="group"
                 aria-label={copy("Card orientation")}
               >
                 <button
                   aria-pressed={!reversed}
-                  className={
-                    !reversed
-                      ? "border-gold/50 bg-gold/10 text-gold"
-                      : "border-line text-muted"
-                  }
+                  className={chip}
                   onClick={() => setReversed(false)}
                 >
                   {copy("↟ Upright")}
                 </button>
                 <button
                   aria-pressed={reversed}
-                  className={
-                    reversed
-                      ? "border-gold/50 bg-gold/10 text-gold"
-                      : "border-line text-muted"
-                  }
+                  className={chip}
                   onClick={() => setReversed(true)}
                 >
                   {copy("↧ Reversed")}

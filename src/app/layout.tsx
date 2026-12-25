@@ -30,9 +30,7 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  for (const font of ["cormorant-garamond-latin", "manrope-latin"]) {
-    preload(`/fonts/${font}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
-  }
+  preload("/fonts/noto-serif-latin.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (
     <html lang="en">
       <body className="relative isolate min-h-dvh">
