@@ -2,9 +2,9 @@
 export const eyebrow =
   "text-sm font-semibold uppercase tracking-[0.12em] text-gold";
 export const primary =
-  "group inline-flex min-h-12 items-center justify-center gap-4 rounded-sm border border-gold/60 bg-gold px-6 py-3 text-sm font-semibold tracking-wide text-ink shadow-[0_0_30px_#d8b88612] transition-colors hover:bg-[#eed3a8] disabled:opacity-50";
+  "group inline-flex min-h-12 items-center justify-center gap-4 rounded-sm border border-gold/60 bg-parchment px-6 py-3 text-sm font-semibold tracking-wide text-ink transition-colors hover:bg-parchment/85 disabled:opacity-50";
 export const secondary =
-  "inline-flex min-h-11 items-center justify-center gap-3 rounded-sm border border-line bg-white/[0.025] px-5 py-3 text-sm text-parchment transition-colors hover:border-gold/60 hover:bg-gold/5";
+  "inline-flex min-h-11 items-center justify-center gap-3 rounded-sm border border-line bg-parchment/[0.025] px-5 py-3 text-sm text-parchment transition-colors hover:border-gold/60 hover:bg-gold/5";
 export const textButton =
   "inline-flex min-h-11 items-center justify-center gap-3 text-sm text-muted transition-colors hover:text-gold";
 export const iconButton =

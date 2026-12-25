@@ -206,7 +206,7 @@ export function OfflineStatus() {
       }
     >
       <span
-        className={`size-1.5 rounded-full ${status === "Ready offline" ? "bg-[#a7c6aa] shadow-[0_0_6px_#a7c6aa50]" : "bg-gold/60"}`}
+        className={`size-1.5 rounded-full ${status === "Ready offline" ? "bg-parchment" : "bg-gold/60"}`}
       />
       <span>
         {offline

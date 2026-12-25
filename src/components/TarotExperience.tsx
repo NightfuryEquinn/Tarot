@@ -1,5 +1,4 @@
 "use client";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { animate, createScope, stagger } from "animejs";
@@ -18,14 +17,12 @@ import {
   resumeRitual,
   type RitualStage,
 } from "@/lib/cinematic";
-import { Ambience } from "@/lib/ambience";
 import { Icon } from "./Icon";
-import { Brand, Header, Footer } from "./Shell";
-import { OfflineStatus } from "./OfflineStatus";
 import { ReadingReport } from "./ReadingReport";
 import { DealerTable } from "./DealerTable";
-import { LanguageSwitch, useLanguage } from "./Language";
-import { OracleArtwork } from "./OracleArtwork";
+import { useExperience } from "./ExperienceShell";
+import { BurnReveal } from "./BurnReveal";
+import { useLanguage } from "./Language";
 import { RevealCard } from "./RevealCard";
 import { ShuffleDeck } from "./ShuffleDeck";
 import { spreadCount, spreadIds, spreadName, type SpreadId } from "@/lib/spreads";
@@ -33,7 +30,6 @@ import { SpreadDiagram } from "./SpreadDiagram";
 import { PositionGuide } from "./PositionGuide";
 import { Dropdown } from "./Dropdown";
 import type { ReadingTopic } from '@/lib/topics';
-import { CelestialBackdrop } from "./CelestialBackdrop";
 import {
   dialogStyle,
   eyebrow,
@@ -43,9 +39,6 @@ import {
   textButton,
 } from "./ui";
 export { CardBack } from "./CardBack";
-const CelestialScene = dynamic(() => import("./CelestialScene"), {
-  ssr: false,
-});
 const STORAGE_KEY = "midnight-arcana.reading.v2";
 
 export function TarotExperience() {
@@ -57,43 +50,29 @@ export function TarotExperience() {
   const [focus, setFocus] = useState(0),
     [ready, setReady] = useState(false),
     [report, setReport] = useState(false);
-  const [busy, setBusy] = useState(false),
-    [skipVersion, setSkipVersion] = useState(0);
-  const [reduced, setReduced] = useState(true),
-    [simple, setSimple] = useState(false),
-    [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState<"storage" | "shuffle" | "sound" | "">(
+  const [busy, setBusy] = useState(false);
+  const { reduced } = useExperience();
+  const [notice, setNotice] = useState<"storage" | "shuffle" | "">(
     "",
   );
-  const [resetOpen, setResetOpen] = useState(false),
-    [sound, setSound] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const root = useRef<HTMLElement>(null),
-    frame = useRef<HTMLDivElement>(null),
     title = useRef<HTMLHeadingElement>(null),
     restartDialog = useRef<HTMLDialogElement>(null);
-  const audio = useRef<Ambience | null>(null),
-    turnLock = useRef(false),
+  const turnLock = useRef(false),
     shuffleLock = useRef(false);
-  // The moon control only drops the WebGL sky. Card motion follows the OS reduced-motion setting.
   const cardMotion = ready && !reduced;
-  const hasMotion = cardMotion && !simple;
   const draws = state.selected.map((index) => state.deck[index]),
     draw = draws[focus];
   const revealed = !!draw && state.revealed.includes(draw.id),
     card = draw ? getCard(draw.id, locale) : undefined;
   const viewOnly = report && state.revealed.length === count;
-  const focused = false;
   const finishIntro = useCallback(
     () => setStage((current) => (current === "gather" ? "choose" : current)),
     [],
   );
   useEffect(() => {
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(media.matches);
-    sync();
-    media.addEventListener("change", sync);
     try {
-      setSimple(localStorage.getItem("midnight-arcana.gentle") === "true");
       const saved = restoreReading(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("midnight-arcana.reading.v1"));
       if (saved) {
         dispatch({ type: "restore", state: saved });
@@ -110,11 +89,6 @@ export function TarotExperience() {
       setNotice("storage");
     }
     setReady(true);
-    return () => {
-      media.removeEventListener("change", sync);
-      audio.current?.dispose();
-      audio.current = null;
-    };
   }, []);
   useEffect(() => {
     if (ready)
@@ -143,7 +117,7 @@ export function TarotExperience() {
         setBusy(false);
         turnLock.current = false;
       },
-      cardMotion ? 900 : 0,
+      cardMotion ? 2550 : 0,
     );
     return () => clearTimeout(timer);
   }, [busy, cardMotion]);
@@ -177,15 +151,6 @@ export function TarotExperience() {
     return () => window.removeEventListener("hashchange", change);
   }, [state.revealed.length]);
   useEffect(() => {
-    const change = () => {
-      if (document.hidden || !sound || viewOnly) void audio.current?.suspend();
-      else void audio.current?.resume().catch(() => setSound(false));
-    };
-    change();
-    document.addEventListener("visibilitychange", change);
-    return () => document.removeEventListener("visibilitychange", change);
-  }, [sound, viewOnly]);
-  useEffect(() => {
     if (resetOpen) restartDialog.current?.showModal();
     else restartDialog.current?.close();
   }, [resetOpen]);
@@ -215,7 +180,10 @@ export function TarotExperience() {
     turnLock.current = true;
     setBusy(true);
     dispatch({ type: "reveal", id: draw.id });
-    audio.current?.chime(focus);
+  };
+  const finishReveal = () => {
+    setBusy(false);
+    turnLock.current = false;
   };
   const takeNext = () => {
     const index = nextReveal(state, focus);
@@ -227,7 +195,6 @@ export function TarotExperience() {
     }
   };
   const skip = () => {
-    setSkipVersion((n) => n + 1);
     setBusy(false);
     turnLock.current = false;
     finishIntro();
@@ -243,25 +210,6 @@ export function TarotExperience() {
     shuffleLock.current = false;
     history.replaceState(null, "", location.pathname);
     window.scrollTo(0, 0);
-  };
-  const toggleSound = async () => {
-    if (sound) {
-      setSound(false);
-      return;
-    }
-    try {
-      audio.current ??= new Ambience();
-      await audio.current.resume();
-      setSound(true);
-    } catch {
-      setNotice("sound");
-    }
-  };
-  const toggleEffects = () => {
-    setSimple(!simple);
-    try {
-      localStorage.setItem("midnight-arcana.gentle", String(!simple));
-    } catch {}
   };
   const openReport = () => {
     setReport(true);
@@ -285,88 +233,16 @@ export function TarotExperience() {
       "The deck couldn’t be shuffled. Please try again in a current browser.",
       "暂时无法洗牌，请使用较新版本的浏览器重试。",
     ),
-    sound: t(
-      "Sound is unavailable in this browser. The reading can continue silently.",
-      "此浏览器暂时无法播放声音，你可以安静地继续解读。",
-    ),
   };
   const choosing = !viewOnly && (stage === "gather" || stage === "choose");
   return (
-    <div ref={frame} data-ritual-focused={focused} className={`relative isolate min-h-dvh ${choosing ? "flex flex-col" : ""}`}>
-      <CelestialBackdrop />
-      {hasMotion && !failed && !viewOnly && (
-        <CelestialScene onFailure={() => setFailed(true)} />
-      )}
+    <div className={`ritual-shell relative min-h-dvh ${choosing ? "flex flex-col" : ""}`}>
       {viewOnly ? (
         <>
-          <Header />
           <ReadingReport spread={state} draws={draws} question={state.question} reduced={!cardMotion} onRestart={() => setResetOpen(true)} />
-          <Footer />
         </>
       ) : (
         <>
-          <header
-            className={`${sectionWidth} relative z-20 flex min-h-24 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line py-4 sm:gap-4`}
-          >
-            <Brand />
-            <nav
-              data-ritual-secondary
-              aria-label={t("Main navigation", "主导航")}
-              className="hidden items-center gap-8 md:flex"
-            >
-              <a
-                href="#ritual"
-                className="relative flex min-h-11 items-center text-sm text-gold after:absolute after:bottom-0 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-gold"
-              >
-                {t("The ritual", "开始解读")}
-              </a>
-              <Link href="/cards/" className={textButton}>
-                {t("The deck", "牌库")}
-                <span className="text-sm text-gold/65">78</span>
-              </Link>
-            </nav>
-            <div className="flex items-center gap-1 sm:gap-3">
-              <LanguageSwitch reduced={!cardMotion} />
-              <button
-                onClick={toggleSound}
-                aria-pressed={sound}
-                aria-label={
-                  sound
-                    ? t("Mute ambience", "关闭环境音")
-                    : t("Enable ambience", "开启环境音")
-                }
-                title={
-                  sound ? t("Sound on", "声音开启") : t("Sound off", "声音关闭")
-                }
-                className={`${iconButton} border-transparent text-lg`}
-              >
-                <span aria-hidden="true">{sound ? "♫" : "♪"}</span>
-              </button>
-              <button
-                onClick={toggleEffects}
-                aria-pressed={simple || reduced}
-                disabled={reduced}
-                aria-label={
-                  reduced
-                    ? t(
-                        "Gentle mode follows your device setting",
-                        "轻柔模式遵循设备设置",
-                      )
-                    : simple
-                      ? t("Enable full effects", "开启完整效果")
-                      : t("Reduce effects", "减少特效")
-                }
-                title={
-                  simple || reduced
-                    ? t("Gentle mode", "轻柔模式")
-                    : t("Reduce effects", "减少特效")
-                }
-                className={`${iconButton} border-transparent ${simple || reduced ? "text-muted" : ""}`}
-              >
-                <Icon name={simple || reduced ? "moon" : "star"} size={18} />
-              </button>
-            </div>
-          </header>
           <main
             id="main"
             ref={root}
@@ -376,34 +252,7 @@ export function TarotExperience() {
               id="ritual"
               className={`${choosing ? "mb-1 shrink-0" : "mb-8"} flex items-center justify-between gap-3`}
             >
-              <ol
-                aria-label={t("Reading progress", "解读进度")}
-                className="grid grid-cols-2 items-center gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:gap-5"
-              >
-                {[
-                  t("Intention", "意图"),
-                  t("Choose", "选牌"),
-                  t("Reveal", "翻牌"),
-                  t("Reflect", "思考"),
-                ].map((label, i) => (
-                  <li
-                    key={i}
-                    aria-current={i === step ? "step" : undefined}
-                    className={`flex items-center gap-2 text-sm ${i === step ? "text-gold" : i < step ? "text-parchment/70" : "text-muted/60"}`}
-                  >
-                    <span className="font-display text-base">
-                      {i < step ? "✓" : `0${i + 1}`}
-                    </span>
-                    <span>{label}</span>
-                    {i < 3 && (
-                      <span
-                        aria-hidden="true"
-                        className="ml-1 hidden h-px w-5 bg-line sm:block"
-                      />
-                    )}
-                  </li>
-                ))}
-              </ol>
+              <p className={eyebrow} aria-label={t(`Step ${step + 1} of 4`, `第 ${step + 1} 步，共 4 步`)}>0{step + 1} / 04</p>
               <Link
                 data-ritual-secondary
                 href="/cards/"
@@ -416,7 +265,7 @@ export function TarotExperience() {
             {stage === "question" && (
               <>
                 <section
-                  className="grid items-center gap-x-5 lg:grid-cols-[1fr_1.05fr]"
+                  className="intention-layout"
                   aria-label={t("Begin your reading", "开始你的解读")}
                 >
                   <div
@@ -453,12 +302,6 @@ export function TarotExperience() {
                         "Your cards. A new perspective.",
                         "你的牌阵，一个全新的视角。",
                       )}
-                    </p>
-                  </div>
-                  <div data-ritual-secondary className="row-span-2 mx-auto my-4 w-[min(100%,280px)] sm:w-[min(100%,360px)] lg:my-0 lg:w-full">
-                    <OracleArtwork reduced={!cardMotion || focused} />
-                    <p className="-mt-1 hidden text-center text-sm tracking-[.12em] text-gold/65 lg:block">
-                      {t("AS ABOVE, SO WITHIN", "仰望星空，照见内心")}
                     </p>
                   </div>
                   <form
@@ -663,14 +506,6 @@ export function TarotExperience() {
                 </div>
                 <div className="mx-auto mt-8 grid max-w-3xl items-center gap-6 sm:grid-cols-2 sm:gap-16">
                   <div className="relative mx-auto w-40 sm:w-56">
-                    <div
-                      aria-hidden="true"
-                      className="absolute -inset-12 rounded-full border border-gold/10"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute -inset-6 rounded-full border border-gold/15"
-                    />
                     <button
                       onClick={turn}
                       disabled={revealed || busy}
@@ -689,8 +524,7 @@ export function TarotExperience() {
                         image={card.image}
                         reversed={draw.reversed}
                         revealed={revealed}
-                        reduced={!cardMotion}
-                        skipVersion={skipVersion}
+                        animating={busy && cardMotion}
                       />
                     </button>
                   </div>
@@ -700,7 +534,7 @@ export function TarotExperience() {
                       className="flex min-h-32 flex-col justify-center"
                     >
                       {revealed ? (
-                        <>
+                        <div className="relative">
                           <p className={eyebrow}>
                             {draw.reversed
                               ? t("↧ REVERSED", "↧ 逆位")
@@ -712,7 +546,8 @@ export function TarotExperience() {
                           <p className="text-sm leading-7 text-muted">
                             {meaningFor(draw, locale).keywords.join(" · ")}
                           </p>
-                        </>
+                          {busy && cardMotion && <BurnReveal duration={900} delay={1200} onFinish={finishReveal} />}
+                        </div>
                       ) : (
                         <>
                           <Icon
@@ -779,7 +614,7 @@ export function TarotExperience() {
               <section className="mt-6 text-center">
                 <div data-enter>
                   <p className={eyebrow}>
-                    {t("YOUR CONSTELLATION IS COMPLETE", "你的星图，已然成形")}
+                    {t("YOUR SPREAD IS COMPLETE", "你的牌阵已完成")}
                   </p>
                   <h1
                     ref={title}
@@ -812,24 +647,11 @@ export function TarotExperience() {
               </section>
             )}
           </main>
-          <footer
-            className={`${sectionWidth} flex shrink-0 items-center justify-between gap-x-5 gap-y-1 border-t border-line ${choosing ? "py-0 pb-[env(safe-area-inset-bottom)]" : "flex-wrap py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"}`}
-          >
-            <span data-ritual-secondary className={`${choosing ? "hidden sm:block" : ""} text-sm tracking-[.12em] text-muted/70`}>
-              {t("A MOMENT TO PAUSE & REFLECT", "片刻停留，与自己对话")}
-            </span>
-            <div className="flex flex-wrap items-center gap-5">
-              {stage !== "question" && (
-                <button
-                  className={textButton}
-                  onClick={() => setResetOpen(true)}
-                >
-                  {t("Begin again", "重新开始")}
-                </button>
-              )}
-              <div data-ritual-secondary><OfflineStatus /></div>
+          {stage !== "question" && (
+            <div className={`${sectionWidth} pb-8`}>
+              <button className={textButton} onClick={() => setResetOpen(true)}>{t("Begin again", "重新开始")}</button>
             </div>
-          </footer>
+          )}
         </>
       )}
       {notice && (

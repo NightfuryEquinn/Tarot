@@ -3,6 +3,7 @@ import { type SpreadContext } from '@/lib/spreads';
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { animate, createScope, stagger } from "animejs";
+import { BurnReveal } from "./BurnReveal";
 import { useLanguage } from "./Language";
 import { getCard } from "@/lib/locale";
 import { Icon } from "./Icon";
@@ -38,14 +39,29 @@ export function ReadingReport({
   const { connections } = reading;
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !root.current) return;
     const scope = createScope({ root }).add(() => {
       animate("[data-report-enter]", {
         opacity: [0, 1], translateY: [12, 0], duration: 500,
         delay: stagger(80), ease: "out(3)",
       });
     });
-    return () => scope.revert();
+    const animations: ReturnType<typeof animate>[] = [];
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        animations.push(animate(entry.target, {
+          opacity: [.4, 1], y: [8, 0], duration: 800, ease: "out(3)",
+        }));
+      }
+    }, { threshold: 0.1 });
+    root.current.querySelectorAll("[data-scroll-enter]").forEach((node) => observer.observe(node));
+    return () => {
+      observer.disconnect();
+      animations.forEach((animation) => animation.revert());
+      scope.revert();
+    };
   }, [reduced]);
   useEffect(() => {
     document.getElementById("reading")?.focus({ preventScroll: true });
@@ -60,8 +76,9 @@ export function ReadingReport({
         tabIndex={-1}
       >
         <span className={eyebrow}>{copy("02 / YOUR READING")}</span>
-        <h1 className="mb-10 mt-4 font-display text-4xl leading-tight sm:text-6xl">
+        <h1 className="relative mb-10 mt-4 w-fit font-display text-4xl leading-tight sm:text-6xl">
           {copy("The threads")} <em>{copy("between the cards.")}</em>
+          {!reduced && <BurnReveal duration={800} />}
         </h1>
         <div data-report-enter className="mb-8 max-w-3xl space-y-3">
           {question.trim() && <blockquote className="break-words font-display text-2xl italic text-parchment">“{question}”</blockquote>}
@@ -83,7 +100,7 @@ export function ReadingReport({
           </div>
         </div>
         {reading.quarters.length > 0 && <section className="my-8 grid gap-5 md:grid-cols-2" aria-label={t('The year in four chapters','一年的四个阶段')}>
-          {reading.quarters.map(q=><article key={q.title} className="rounded border border-line bg-panel/50 p-5">
+          {reading.quarters.map(q=><article key={q.title} className="rounded border border-line  p-5">
             <h3 className="font-display text-2xl text-gold">{q.title}</h3>
             <p className="mt-3 text-sm leading-7 text-muted">{q.text}</p>
             {q.themes.length>0&&<p className="mt-3 text-sm text-gold">{t('Recurring themes','反复出现的主题')}: {q.themes.join(' · ')}</p>}
@@ -94,7 +111,7 @@ export function ReadingReport({
             <article
               data-report-enter
               className={
-                "relative rounded-sm border border-line bg-panel/50 p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+                "relative rounded-sm border border-line  p-6 sm:p-8 [&>h3]:mb-4 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
               }
               key={connection.ids.join("-")}
             >
@@ -275,7 +292,7 @@ export function ReadingReport({
           <Link
             href="/cards/?arcana=minor"
             className={
-              "group flex flex-col rounded-sm border border-line bg-panel/50 p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
+              "group flex flex-col rounded-sm border border-line  p-7 transition-colors hover:border-gold/50 [&>h3]:mb-3 [&>h3]:mt-5 [&>h3]:font-display [&>h3]:text-3xl [&>p]:text-sm [&>p]:leading-7 [&>p]:text-muted"
             }
           >
             <div

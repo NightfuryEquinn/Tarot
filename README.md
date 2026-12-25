@@ -4,7 +4,7 @@ A multi-spread tarot ritual built with **Next.js, TypeScript, Tailwind CSS, Anim
 
 ## Experience
 
-A celestial observatory for a personal reading: set an optional intention, start and stop the shuffle at your own pace, choose the cards for your spread from the complete deck, turn them one at a time, and explore their connections. A visible four-step journey and a persistent chosen-card tray make the ritual easy to follow.
+A quiet tarot ritual inspired by the Japanese concept of ma: set an optional intention, start and stop the shuffle at your own pace, choose the cards for your spread from the complete deck, turn them one at a time, and explore their connections. A four-step progress indicator and a persistent chosen-card tray make the ritual easy to follow.
 
 - All 78 original Rider–Waite–Smith illustrations, upright/reversed interpretations, advice, and shared thematic tags.
 - The default five-card spread retains five positions: present situation, challenge, underlying influence, advice, and possible outcome.
@@ -12,7 +12,7 @@ A celestial observatory for a personal reading: set an optional intention, start
 - Complete English and Simplified Chinese interfaces and interpretations; switching languages preserves the reading.
 - Offline topic-aware explanations connect every spread position, upright/reversed meanings, practical guidance, and reflection prompts. Questions remain on your device.
 - A custom keyboard-accessible language dropdown, 14px minimum interface text, and aligned card-library tiles.
-- Private browser-local progress, optional synthesized ambience, reduced motion, keyboard controls, and offline installation.
+- Private browser-local progress, optional background music, reduced motion, keyboard controls, and offline installation.
 
 ## Additional spreads and interpretation
 
@@ -48,17 +48,11 @@ The production build exports static pages to `out/`, then generates a service wo
 
 ## Visual system and animation
 
-The redesign uses an ink, parchment, and antique gold palette, local Cormorant Garamond and Manrope type, orbital linework, and layered card artwork. The visual references are [Star Atlas](https://staratlas.com/) for celestial depth and [Penderecki’s Garden](https://pendereckisgarden.pl/en) for a quiet, exploratory atmosphere. These are references for direction; no assets or code are copied. See [the design notes](docs/celestial-redesign.md) for implementation and QA details.
+Version 2.0.0 pairs a three-color dark palette with local Cormorant Garamond and Manrope. The original card faces remain in full color. The opening screen leads into the ritual, and the top-right controls open the full-screen menu or pause and resume music.
 
-**Tailwind CSS 4** owns layout, responsive styling, ornaments, focus states, and card backs. `globals.css` contains the Tailwind import, theme tokens, local font declarations, and minimal base rules. `src/components/ui.ts` shares utility recipes. There are no bespoke component stylesheets.
+Anime.js animates the shuffle, card fan, selection and reveals. A lazy-loaded Three.js shader burns through an ink layer to reveal the card faces and headings. The same reading is usable with reduced motion or without WebGL. Lenis smooths wheel scrolling while touch scrolling remains native.
 
-**Anime.js** animates looping shuffle motion and reversed-card rotations, the HTML card fan, slow orbital motion, deck arrival, selection flights into the tray, perspective card turns, and completed-spread/report entrances. The same HTML elements are the actual touch and keyboard targets. Reading state does not depend on WebGL or successful animation completion. The former card mesh renderer and unused Theatre timelines have been removed.
-
-**Three.js** is lazy-loaded for decorative nebula mist, stars, and restrained bloom only. It never receives cards, questions, selections, or reveal state. The compositor applies one output color conversion. Phones use 100 stars, up to 30 fps, capped device pixel ratio 1, and a reduced bloom buffer. Desktop uses 220 stars, up to 45 fps, and capped ratio 1.4. Sustained slow frames reduce resolution and star count while retaining the glow. WebGL and Anime.js pause while hidden. All GPU resources are disposed on unmount.
-
-The same cards, controls, and artwork remain available on mobile. The complete deck fits in overlapping curved fans: two on wide tables, three on smaller screens. All 78 cards are presented together in a responsive fan area; short screens can scroll the page so labels and controls remain readable at 14px or larger. The chosen-card tray scrolls horizontally. Three/five-card spreads use straight rows; Celtic Cross and annual spreads use traditional desktop layouts with numbered mobile grids. Cards remain directly selectable by tap or click. Arrow keys move through available cards; Home and End reach the first and last available cards; Enter/Space selects. Keyboard focus recovers after selection. The whole deck is always available without relying on hover.
-
-System reduced motion and the persisted gentle-mode control disable ambient motion and use immediate card transitions. Start/Stop shuffle still works in gentle mode; it never auto-stops. A static celestial backdrop stays visible with WebGL disabled or lost. Sound starts muted each session and creates an AudioContext only after the sound control is pressed.
+Howler.js starts the local playlist when Start is pressed. Sound can be disabled before entry. The two MP3s under `public/audios` are supplied with the project and available after the offline download completes.
 
 ## Content, state, and offline access
 

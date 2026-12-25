@@ -71,7 +71,23 @@ self.addEventListener('fetch',event=>{
   if(!assetSet.has(path))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    return await cache.match(path)||fetch(event.request);
+    const cached=await cache.match(path);
+    if(!cached)return fetch(event.request);
+    const range=event.request.headers.get('range');
+    if(!range||!path.startsWith('/audios/'))return cached;
+    const match=/^bytes=([0-9]*)-([0-9]*)$/.exec(range);
+    const bytes=await cached.arrayBuffer();
+    const size=bytes.byteLength;
+    const start=match?.[1]?Number(match[1]):Math.max(0,size-Number(match?.[2]));
+    const end=match?.[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+    if(!match||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>end||start>=size)
+      return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+    return new Response(bytes.slice(start,end+1),{status:206,headers:{
+      'Content-Type':cached.headers.get('Content-Type')||'audio/mpeg',
+      'Content-Length':String(end-start+1),
+      'Content-Range':'bytes '+start+'-'+end+'/'+size,
+      'Accept-Ranges':'bytes',
+    }});
   })());
 });
 `;

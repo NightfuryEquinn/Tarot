@@ -38,6 +38,10 @@ for (const card of cards) {
 console.log(`Validated 78 bilingual histories; English article lengths ${Math.min(...counts)}–${Math.max(...counts)} words.`);
 if (process.argv.includes('--export')) {
   const manifest = JSON.parse(readFileSync('out/offline-manifest.json', 'utf8'));
+  for (const path of ['/audios/for.mp3', '/audios/lorn.mp3']) {
+    assert(manifest.assets.includes(path), `Music missing from offline cache: ${path}`);
+    assert(existsSync(`out${path}`), `Music missing from static export: ${path}`);
+  }
   for (const path of ['/history/index.html', ...cards.map(c=>`/history/${c.id}/index.html`)]) {
     assert(manifest.assets.includes(path), `Not cached offline: ${path}`);
     const html = readFileSync(`out${path}`, 'utf8');

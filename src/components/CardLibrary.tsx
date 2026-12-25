@@ -99,7 +99,7 @@ export function CardLibrary() {
               className={
                 category === value
                   ? "bg-gold/15 text-gold"
-                  : "text-muted hover:bg-white/5 hover:text-parchment"
+                  : "text-muted hover:bg-parchment/5 hover:text-parchment"
               }
               aria-pressed={category === value}
               onClick={() => setCategory(value)}
@@ -163,7 +163,7 @@ export function CardLibrary() {
           >
             <div
               className={
-                "relative overflow-hidden rounded-sm border border-gold/25 bg-panel p-1.5 shadow-xl transition-colors group-hover:border-gold/70 [&>img]:aspect-[3/5] [&>img]:w-full [&>img]:rounded-[1px] [&>img]:object-cover"
+                "relative overflow-hidden transition-opacity group-hover:opacity-85 [&>img]:aspect-[3/5] [&>img]:w-full [&>img]:rounded-[1px] [&>img]:object-cover"
               }
             >
               <img
@@ -276,7 +276,7 @@ export function CardLibrary() {
           >
             <div
               className={
-                "mx-auto w-36 sm:sticky sm:top-0 sm:w-full [&>img]:aspect-[3/5] [&>img]:w-full [&>img]:rounded-sm [&>img]:border [&>img]:border-gold/30 [&>img]:object-cover"
+                "mx-auto w-48 sm:sticky sm:top-0 sm:w-full [&>img]:aspect-[3/5] [&>img]:w-full [&>img]:rounded-sm [&>img]:border [&>img]:border-gold/30 [&>img]:object-cover"
               }
             >
               <img

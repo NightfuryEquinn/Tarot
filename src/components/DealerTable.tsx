@@ -230,6 +230,7 @@ export function DealerTable({
       <div
         role="group"
         aria-label={t("Your chosen cards", "你选择的牌")}
+        data-lenis-prevent
         className="mt-2 flex shrink-0 gap-3 overflow-x-auto pb-2"
       >
         {positions.map((position, i) => (

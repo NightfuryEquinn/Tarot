@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { cards } from '@/data/cards';
 import { histories, validateHistories } from '@/data/history';
 import { HistoryArticle } from '@/components/HistoryArticle';
-import { Header, Footer } from '@/components/Shell';
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -18,5 +17,5 @@ export async function generateMetadata({ params }: { params: Promise<{ cardId: s
 export default async function CardHistoryPage({ params }: { params: Promise<{ cardId: string }> }) {
   const { cardId } = await params;
   if (!cards.some(c => c.id === cardId)) notFound();
-  return <><Header /><HistoryArticle cardId={cardId} story={histories[cardId]} /><Footer /></>;
+  return <HistoryArticle cardId={cardId} story={histories[cardId]} />;
 }

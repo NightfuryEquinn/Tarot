@@ -71,7 +71,7 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
         <div role="group" aria-label={t('Filter stories','筛选故事')} className="flex flex-wrap gap-2">{categories.map(([id,en,zh])=><button key={id} aria-pressed={category===id} onClick={()=>update(query,id)} className={`${secondary} ${category===id?'border-gold bg-gold/10 text-gold':''}`}>{t(en,zh)}</button>)}</div>
       </div>
       <p aria-live="polite" className="mb-6 text-sm text-muted">{t(`${filtered.length} stories to discover`,`${filtered.length} 个故事等待发现`)}</p>
-      <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{filtered.map(card=><Link key={card.id} href={`/history/${card.id}/${suffix}`} className="group flex items-start gap-5 rounded-sm border border-line bg-panel/30 p-5 transition-colors hover:border-gold/60">
+      <div className="grid gap-x-16 gap-y-12 sm:grid-cols-2">{filtered.map(card=><Link key={card.id} href={`/history/${card.id}/${suffix}`} className="group flex items-start gap-6 border-t border-line pt-5 transition-colors hover:border-gold/60">
         <img src={card.image} alt="" width="90" height="150" loading="lazy" className="w-20 shrink-0 rounded-sm self-start"/>
         <div className="min-w-0"><h3 className="font-display text-2xl text-parchment group-hover:text-gold">{card.name}</h3><p className="mt-3 text-base leading-7 text-muted">{summaries.find(s=>s.id===card.id)![locale]}</p><span className="mt-4 block text-sm text-gold">{t('Read the story →','阅读故事 →')}</span></div>
       </Link>)}</div>

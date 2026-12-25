@@ -28,3 +28,7 @@ All fonts are bundled locally and served without requests to Google Fonts at run
 - Exact binary URLs and reproducible acquisition: [`scripts/acquire-assets.py`](scripts/acquire-assets.py).
 
 Run the acquisition script with Python and Pillow installed to reproduce the bundled files. It respects Wikimedia's `Retry-After` responses. Add `--mirror` to acquire the same public-domain scans from the documented mirror instead. Network access is needed only for asset acquisition, not for using the finished application.
+
+## Background music
+
+The project uses the supplied recordings in `public/audios/for.mp3` and `public/audios/lorn.mp3`.

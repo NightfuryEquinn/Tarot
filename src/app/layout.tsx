@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 
 import { LanguageProvider } from "@/components/Language";
 import { OfflineProvider } from "@/components/OfflineStatus";
+import { ExperienceShell } from "@/components/ExperienceShell";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#090e19",
+  themeColor: "#10100f",
 };
 export default function RootLayout({
   children,
@@ -31,7 +33,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="relative isolate min-h-dvh">
         <LanguageProvider>
-          <OfflineProvider>{children}</OfflineProvider>
+          <OfflineProvider><ExperienceShell>{children}</ExperienceShell></OfflineProvider>
         </LanguageProvider>
       </body>
     </html>
