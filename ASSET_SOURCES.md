@@ -36,7 +36,7 @@ Run [`scripts/acquire-assets.py`](scripts/acquire-assets.py) with Python and Pil
 
 `public/audios/for.mp3` and `public/audios/lorn.mp3` were generated with [Suno](https://suno.com) on its free plan.
 
-**Non-commercial use only.** Suno owns songs made on the free plan and allows them only for personal, non-commercial use. They cannot be sold or monetized, and the repository's MIT License does not cover them. Remove or replace both files before any commercial use. Upgrading to a paid Suno plan later does not grant commercial rights to these songs by default.
+**Non-commercial use only.** Suno owns songs made on the free plan and allows them only for personal, non-commercial use. This website is a personal, non-commercial project. The songs cannot be sold or monetized, and the repository's MIT License does not cover them. Remove or replace both files before any commercial use. Upgrading to a paid Suno plan later does not grant commercial rights to these songs by default.
 
 - Suno terms: https://suno.com/terms
 - Free plan rights: https://help.suno.com/en/articles/9601601

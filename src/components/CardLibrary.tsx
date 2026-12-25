@@ -244,6 +244,12 @@ export function CardLibrary() {
               "Illustrated by Pamela Colman Smith under the direction of Arthur Edward Waite, the Rider–Waite–Smith deck first appeared in 1909. These original public-domain illustrations are preserved from the Roses & Lilies edition through Wikimedia Commons. Our interpretations are written for reflection, in the language of everyday life.",
             )}
           </p>
+          <p className="mt-4">
+            {t(
+              "Background music was made with Suno’s free plan. This is a personal, non-commercial website.",
+              "背景音乐由 Suno 免费版生成。本网站为个人非商业网站。",
+            )}
+          </p>
           <div
             className={
               "mt-5 flex flex-wrap gap-x-7 gap-y-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:gap-2 [&>a]:text-sm [&>a]:text-gold [&>a:hover]:underline"

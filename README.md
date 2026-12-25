@@ -48,7 +48,7 @@ To install on iOS, use Safari → Share → Add to Home Screen.
 
 ## License
 
-The code is under the [MIT License](LICENSE). The background music is not: it was made with Suno's free plan and is for **personal, non-commercial use only**. Remove or replace the files in `public/audios/` before any commercial use.
+The code is under the [MIT License](LICENSE). The background music is not: it was made with Suno's free plan and is for **personal, non-commercial use only**. This website is a personal, non-commercial project. Remove or replace the files in `public/audios/` before any commercial use.
 
 ## Credits
 
