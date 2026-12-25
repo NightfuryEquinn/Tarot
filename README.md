@@ -1,81 +1,51 @@
 # Midnight Arcana
 
-A multi-spread tarot ritual built with **Next.js, TypeScript, Tailwind CSS, Anime.js, and Three.js**. Static, installable, and available offline after its first complete download.
+A tarot reading app in English and Simplified Chinese. It is a static site that can be installed and used offline. Built with Next.js, TypeScript, Tailwind CSS, Anime.js, Three.js, and Lenis.
 
-## Experience
+## Features
 
-A quiet tarot ritual inspired by the Japanese concept of ma. Add an optional question, watch the cards shuffle, then swipe or drag through the deck and tap cards to choose them. You can undo picks before revealing, then turn the cards at your own pace or reveal the remaining cards together.
-
-- All 78 original Rider–Waite–Smith illustrations, upright/reversed interpretations, advice, and shared thematic tags.
-- New readings default to three cards. Five-card, Celtic Cross, and annual spreads remain available.
-- Searchable, filterable deck library with both orientations and per-card provenance.
-- Complete English and Simplified Chinese interfaces and interpretations; switching languages preserves the reading.
-- Offline topic-aware explanations connect every spread position, upright/reversed meanings, practical guidance, and reflection prompts. Questions remain on your device.
-- A custom keyboard-accessible language dropdown, 14px minimum interface text, and aligned card-library tiles.
-- Private browser-local progress, optional background music, reduced motion, keyboard controls, and offline installation.
-
-## Additional spreads and interpretation
-
-- Three-Card: past influences, present situation, possible future.
-- Celtic Cross: ten positions with a cross and staff layout. A sideways crossing card retains its independently drawn orientation.
-- Annual: twelve months starting with the current local month, plus an overall guide drawn last. The saved start month remains fixed across reloads and language changes. Reports include four quarterly chapters.
-- Choose a spread and optional topic override before shuffling. Automatic topic detection supports English and Chinese; ambiguous questions use general guidance.
-- Authored applications combine position roles, orientation-specific themes, and topic. Connections favor positional relevance, different themes, and wider coverage. Everything runs locally without an AI service.
-- Decorative ritual focus fading is removed. Navigation remains available, with restrained keyboard focus indicators. Library tiles align at their tops; credits links underline independently on hover.
-
-## History & Stories
-
-`/history/` introduces tarot's history with a timeline and a bilingual searchable directory. Each of the 78 cards has a static article at `/history/<card-id>/`, with historical context, artwork evolution, visual details, modern interpretation, and linked sources. Stories distinguish documented evidence from later symbolism and credit Pamela Colman Smith. The library's card dialog links to its article, and articles link back to the corresponding meaning through `/cards/?card=<card-id>`.
-
-The history content lives separately from reading interpretations in the `history-*.ts` data files. Full articles are passed only to their own pages; the directory receives teasers. Both languages and all article routes join the existing offline download. Reference websites themselves require a connection. Query and suit filters stay in the URL when opening an article and returning to the collection.
-
-`npm run check` now includes history content validation: complete bilingual coverage, unique teasers, usable source URLs, artwork, and article length. After building, run `node scripts/check-history.mjs --export` to check every history route in the static output and offline manifest. Actual browser layout and offline navigation require a connected browser for manual QA.
+- **Four spreads:** three cards (default), five cards, Celtic Cross, and twelve months plus a guide card.
+- **Readings:** ask an optional question, shuffle, choose cards, and reveal them. The report explains each card in its position, how the cards connect, and a next step.
+- **Card library:** all 78 Rider–Waite–Smith cards with upright and reversed meanings, search, and filters.
+- **History & Stories:** a tarot timeline and an article for each card.
+- **Accessibility:** keyboard controls and reduced motion. Readings also work without WebGL.
+- **Private:** no account, server, or AI service. Questions and readings stay in the browser.
 
 ## Development
 
-Use Node.js 22.13+ or 24 and npm.
+Requires Node.js 22.13+ or 24.
 
 ```sh
 npm ci
 npm run dev
-npm run check
-npm run build
+npm run check   # types and history content
+npm run build   # static site and service worker in out/
 ```
 
-The production build exports static pages to `out/`, then generates a service worker and asset manifest from the complete output. Host that directory at the root of an HTTPS origin. There is no application server, database, API key, or server action. Development does not register a service worker.
+After a build, `node scripts/check-history.mjs --export` checks the exported history pages and the offline file list.
 
-`.openai/hosting.json` retains the existing Sites identity and output directory. The GitHub integration branch is `develop`.
+There are no automated browser tests. Check layout, animation, and offline use by hand.
 
-## Visual system and animation
+Host `out/` at the root of an HTTPS domain. The service worker runs only in production builds.
 
-Version 2.1.0 pairs a three-color dark palette with local Cormorant Garamond and Manrope. The original card faces remain in full color. The opening screen leads into the ritual, and the top-right controls open the full-screen menu or pause and resume music.
+## How it works
 
-A shared Three.js renderer draws the riffle shuffle, curved fan, and card flights. Anime.js coordinates the card flights and motion between scenes. A lazy-loaded Three.js shader burns through an ink layer to reveal the card faces and headings. The same reading is usable with reduced motion or without WebGL. Lenis smooths wheel scrolling while touch scrolling remains native.
+- `src/lib/reading.ts`: shuffle, saved state, and report text.
+- `src/lib/topics.ts`: matches the question to a topic by keyword. Unclear questions get a general reading.
+- `src/lib/ritualWebGL.ts` and `burnRenderer.ts`: card and reveal effects, using one shared WebGL renderer.
+- `src/data/`: card meanings, history articles, and Chinese interface text.
+- `scripts/build-offline.mjs`: generates the service worker and offline file list.
 
-Pressing Start plays the two local tracks in order and repeats the playlist. Sound can be disabled before entry. The MP3s under `public/audios` are available after the offline download completes.
+The card order and orientations are set and saved when the shuffle starts. You can shuffle again until you choose a card. An annual spread keeps its starting month.
 
-## Content, state, and offline access
+## Storage and offline use
 
-`src/lib/reading.ts` owns typed state, the cryptographic shuffle, validation, and the authored interpretation engine. `src/lib/topics.ts` matches broad English/Chinese question topics locally: relationships, work/study, finances, and personal growth. Blank, unmatched, or ambiguous questions use a general lens. These are reflection prompts, not semantic AI analysis; no question is sent to a service. Each report explains all positions and their actual orientations, preserves both shared themes and tensions, and favors connections covering more of the spread. Saved version-1 readings, including older out-of-order reveals, resume without changing cards or orientations.
+The current reading, language, and motion setting are saved in `localStorage`. There is no reading history or sync. Starting a new reading clears the current one.
 
-Shuffling uses decorative card backs until Stop is pressed. Stop commits one 78-card permutation and its orientations, after which they remain fixed. Reshuffling is available before the first selection. Shuffle animation state is transient: reloading while shuffling restores the last stable saved state, either the question or the preceding unselected deck.
+The first visit downloads the whole site, including artwork and music (about 24 MB). It works offline once the menu shows “Ready offline”. Updates wait until the user accepts them. Browsers may clear this data; opening the site online downloads it again.
 
-The question, shuffled deck, selections, reveals, and reversal preference use `midnight-arcana.reading.v2` in localStorage (valid version-1 saves migrate automatically). Language uses `midnight-arcana.locale.v1`; gentle mode uses `midnight-arcana.gentle`. There is no history archive or cloud synchronization. Starting another reading asks before clearing the current one. Invalid saved data is ignored, and unavailable storage falls back to the current session.
+To install on iOS, use Safari → Share → Add to Home Screen.
 
-The persistent OfflineProvider caches all exported pages, navigation payloads, JavaScript chunks (including the lazy scene), artwork, fonts, and icons. Artwork accounts for 8.39 MiB. “Ready offline” appears after a complete download; interrupted downloads can be retried. Downloaded updates wait for the user's choice before replacing the active version. Browsers can evict cached data; reopening online restores it.
+## Credits
 
-Install with supported browser controls. On iOS, use Safari → Share → Add to Home Screen. HTTPS or localhost is required for service workers. Both languages are cached, and Chinese uses installed system fonts.
-
-## Verification
-
-`npm run check` verifies TypeScript and the authored card histories. The production build generates the static export and the offline asset cache.
-
-DOM tests are not browser layout or GPU tests. This redesign still needs visual review on real desktop/mobile browsers, hardware frame-rate measurements, screen-reader checks, install prompts, and an actual offline reload. The managed environment used for this change did not expose its supported browser-control tool, so no browser screenshot or measured device-performance claim is made.
-
-## Artwork and credits
-
-The illustrations are faithful public-domain scans of the original 1909 Roses & Lilies Rider–Waite–Smith deck, illustrated by Pamela Colman Smith under the direction of Arthur Edward Waite. Fonts are local Cormorant Garamond and Manrope under the SIL Open Font License. See [ASSET_SOURCES.md](ASSET_SOURCES.md), included font licenses, and [per-card source records](public/cards/sources.json).
-
-## Revision verification
-
-Automated state, interaction, localization and offline-cache checks are included. Real desktop/mobile layout and actual browser offline reload need manual review: no browser is connected in the implementation environment.
+Illustrated by Pamela Colman Smith under the direction of Arthur Edward Waite, 1909. Artwork, font, and music sources are in [ASSET_SOURCES.md](ASSET_SOURCES.md).

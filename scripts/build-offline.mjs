@@ -23,7 +23,6 @@ const PREFIX='midnight-arcana-';
 const ASSETS=${JSON.stringify(assets)};
 const COMPLETE='/__midnight_offline_complete__';
 const assetSet=new Set(ASSETS);
-const notify=async message=>{const clients=await self.clients.matchAll({includeUncontrolled:true});clients.forEach(client=>client.postMessage(message));};
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
@@ -43,8 +42,7 @@ self.addEventListener('install',event=>{
       const results=await Promise.allSettled(Array.from({length:6},download));
       if(results.some(result=>result.status==='rejected'))throw new Error('Incomplete offline download');
       await cache.put(COMPLETE,new Response('ready'));
-      await notify({type:'OFFLINE_CACHED'});
-    }catch(error){await caches.delete(CACHE);await notify({type:'OFFLINE_ERROR'});throw error;}
+    }catch(error){await caches.delete(CACHE);throw error;}
   })());
 });
 self.addEventListener('activate',event=>{
@@ -63,7 +61,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
-  let path=url.pathname;
+  let path=decodeURIComponent(url.pathname);
   if(event.request.mode==='navigate'){
     const candidate=path.endsWith('/')?path+'index.html':path+'/index.html';
     if(assetSet.has(candidate))path=candidate;

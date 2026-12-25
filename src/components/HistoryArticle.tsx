@@ -2,9 +2,7 @@
 import { titleCase } from "@/lib/titleCase";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { cards } from '@/data/cards';
-import type { BilingualStory } from '@/data/history-types';
-import { getCard } from '@/lib/locale';
+import type { BilingualStory, HistoryCard } from '@/data/history-types';
 import { useLanguage } from './Language';
 import { eyebrow, secondary, sectionWidth } from './ui';
 
@@ -18,33 +16,32 @@ function sourceLabel(url: string) {
   if(host.includes('vam.ac')) return 'Victoria and Albert Museum';
   return host.replace(/^www\./,'');
 }
-export function HistoryArticle({ cardId, story }: { cardId: string; story: BilingualStory }) {
+export function HistoryArticle({ card, previous, next, story }: { card: HistoryCard; previous?: HistoryCard; next?: HistoryCard; story: BilingualStory }) {
   const { locale, t } = useLanguage();
-  const card = getCard(cardId,locale);
+  const name = card.name[locale];
   const copy = story[locale];
-  const index = cards.findIndex(c=>c.id===cardId);
   const [suffix,setSuffix] = useState('');
   useEffect(()=>{
     const current = new URLSearchParams(window.location.search);
     const params = new URLSearchParams();
     for(const key of ['q','category']) { const value=current.get(key); if(value) params.set(key,value); }
     setSuffix(params.size?`?${params}`:'');
-  },[cardId]);
+  },[card.id]);
   useEffect(()=>{
-    document.title = `${card.name} · ${t('History & Stories · Midnight Arcana','历史与故事 · 午夜塔罗')}`;
+    document.title = `${name} · ${t('History & Stories · Midnight Arcana','历史与故事 · 午夜塔罗')}`;
     document.querySelector('meta[name=description]')?.setAttribute('content',copy.teaser);
-  },[card.name,copy.teaser,locale]);
+  },[name,copy.teaser,locale]);
   return <main id="main" className={`${sectionWidth} py-10 sm:py-16`}>
     <Link href={`/history/${suffix}#stories`} className="inline-flex min-h-11 items-center text-sm text-gold hover:underline">{t('← All card stories','← 所有牌的故事')}</Link>
     <div className="mt-8 grid items-start gap-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
       <aside className="lg:sticky lg:top-8">
-        <img src={card.image} alt={t(`${card.name}, illustrated by Pamela Colman Smith`,`${card.name}，帕梅拉·科尔曼·史密斯绘`)} width="480" height="800" className="mx-auto w-44 rounded-sm border border-gold/30 shadow-xl lg:w-full"/>
+        <img src={card.image} alt={t(`${name}, illustrated by Pamela Colman Smith`,`${name}，帕梅拉·科尔曼·史密斯绘`)} width="480" height="800" className="mx-auto w-44 rounded-sm border border-gold/30 shadow-xl lg:w-full"/>
         <p className="mx-auto mt-4 max-w-xs text-center text-sm leading-6 text-muted">{t('Pamela Colman Smith · 1909','帕梅拉·科尔曼·史密斯 · 1909年')}<br/>Rider–Waite–Smith</p>
         <nav aria-label={t('Article sections','文章章节')} className="mt-6 flex flex-wrap justify-center gap-x-5 lg:flex-col lg:items-start">{sections.map(([id,en,zh])=><a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-gold">{t(en,zh)}</a>)}</nav>
       </aside>
       <article className="min-w-0 max-w-[68ch]">
         <p className={eyebrow}>{t('HISTORY & STORIES','历史与故事')} · {t('3–5 MIN READ','约3–5分钟阅读')}</p>
-        <h1 className="my-5 font-display text-5xl leading-tight sm:text-6xl">{card.name}</h1>
+        <h1 className="my-5 font-display text-5xl leading-tight sm:text-6xl">{name}</h1>
         <p className="mb-10 border-l-2 border-gold/60 pl-5 text-xl leading-9 text-parchment/90">{copy.teaser}</p>
         {sections.map(([id,en,zh])=><section key={id} id={id} className="mb-12 scroll-mt-8">
           <h2 className="mb-5 font-display text-3xl text-parchment sm:text-4xl">{t(en,zh)}</h2>
@@ -55,8 +52,8 @@ export function HistoryArticle({ cardId, story }: { cardId: string; story: Bilin
         </section>)}
         <Link href={`/cards/?card=${card.id}`} className={secondary}>{t('Explore upright & reversed meanings →','探索正位与逆位含义 →')}</Link>
         <nav aria-label={t('More card stories','更多牌的故事')} className="mt-12 grid grid-cols-2 gap-5 border-t border-line pt-6">
-          {index>0?<Link href={`/history/${cards[index-1].id}/${suffix}`} className="py-3 text-gold"><span className="mb-2 block text-sm text-muted">{t('← Previous card','← 上一张牌')}</span>{getCard(cards[index-1].id,locale).name}</Link>:<span/>}
-          {index<cards.length-1&&<Link href={`/history/${cards[index+1].id}/${suffix}`} className="py-3 text-right text-gold"><span className="mb-2 block text-sm text-muted">{t('Next card →','下一张牌 →')}</span>{getCard(cards[index+1].id,locale).name}</Link>}
+          {previous?<Link href={`/history/${previous.id}/${suffix}`} className="py-3 text-gold"><span className="mb-2 block text-sm text-muted">{t('← Previous card','← 上一张牌')}</span>{previous.name[locale]}</Link>:<span/>}
+          {next&&<Link href={`/history/${next.id}/${suffix}`} className="py-3 text-right text-gold"><span className="mb-2 block text-sm text-muted">{t('Next card →','下一张牌 →')}</span>{next.name[locale]}</Link>}
         </nav>
       </article>
     </div>

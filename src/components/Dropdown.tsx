@@ -92,7 +92,7 @@ export function Dropdown<T extends string>({ label, value, options, onChange }: 
     <ul inert={!open} data-open={open} data-above={above} data-lenis-prevent id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`}
       className="select-panel absolute inset-x-0 top-full mt-2 max-h-64 overflow-y-auto rounded-sm border border-gold/30 bg-panel p-1 shadow-xl">
       {options.map((option, index) => <li id={`${id}-option-${index}`} key={option.value}
-        role="option" aria-selected={option.value === value} data-value={option.value}
+        role="option" aria-selected={option.value === value}
         onPointerDown={event => event.preventDefault()} onClick={() => choose(index)}
         className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm hover:bg-gold/10 ${active === index ? 'bg-gold/10' : ''} ${option.value === value ? 'text-gold' : 'text-parchment'}`}>
         <span>{option.label}</span><span aria-hidden="true">{option.value === value ? '✓' : ''}</span>

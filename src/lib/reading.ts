@@ -9,7 +9,6 @@ export type ReadingState = {
   version: 2; spreadId: SpreadId; startMonth?: string; topic?: ReadingTopic | 'auto'; question: string; reversals: boolean;
   deck: DrawnCard[]; selected: number[]; revealed: string[];
 };
-export const positions = spreadPositions('en');
 export const getPositions = (locale: Locale = 'en', context: SpreadContext = {}) => spreadPositions(locale, context);
 export const emptyReading: ReadingState = { version: 2, spreadId: 'three', question: '', reversals: true, deck: [], selected: [], revealed: [] };
 export const cardById = new Map(cards.map(card => [card.id, card]));
@@ -109,7 +108,7 @@ const chineseContrasts = [
   '分清哪些责任真正属于你，哪些负担可以放下。负责任并不意味着独自扛起所有事。',
   '分歧往往提醒你哪里失去了平衡。先寻找公平的调整方式，而不必执着于争出输赢。',
 ];
-const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const cardLabel = (draw: DrawnCard, locale: Locale = 'en') => `${getCard(draw.id, locale).name}${draw.reversed ? local(locale, ' reversed', '（逆位）') : ''}`;
 
 export function connectReading(draws: DrawnCard[], locale: Locale = 'en', spread: SpreadContext = {}): Connection[] {
@@ -136,7 +135,7 @@ export function connectReading(draws: DrawnCard[], locale: Locale = 'en', spread
     const relations: ConnectionKind[] = [];
     let score = 1 + (j === i + 1 ? 2 : 0) + (spread.spreadId === 'annual' && j === 12 ? 3 : 0);
     if (shared.length) {
-      title = local(locale, `${titleCase(shared[0])}, seen twice`, `${themeName(shared[0], locale)}，在两张牌中呼应`);
+      title = local(locale, `${capitalize(shared[0])}, seen twice`, `${themeName(shared[0], locale)}，在两张牌中呼应`);
       text = local(
         locale,
         `${label(a)} and ${label(b)} both point to ${shared[0]}. In ${posName(i)}, it shows up as ${ma.keywords[0].toLowerCase()}; in ${posName(j)}, it appears as ${mb.keywords[0].toLowerCase()}. ${mb.advice}`,
@@ -146,7 +145,7 @@ export function connectReading(draws: DrawnCard[], locale: Locale = 'en', spread
       relations.push('resonance');
     }
     if (tension) {
-      if (!shared.length) title = local(locale, `${titleCase(tension[0])} & ${tension[1]}`, `${themeName(tension[0], locale)}与${themeName(tension[1], locale)}`);
+      if (!shared.length) title = local(locale, `${capitalize(tension[0])} & ${tension[1]}`, `${themeName(tension[0], locale)}与${themeName(tension[1], locale)}`);
       const aTheme = ma.themes.includes(tension[0]) && mb.themes.includes(tension[1]) ? tension[0] : tension[1];
       const bTheme = aTheme === tension[0] ? tension[1] : tension[0];
       const tensionText = local(
@@ -162,7 +161,7 @@ export function connectReading(draws: DrawnCard[], locale: Locale = 'en', spread
       score += 2;
       text += local(
         locale,
-        ` Both belong to the suit of ${titleCase(ca.suit!)}, grounding this connection in ${domain(ca.suit!)}.`,
+        ` Both belong to the suit of ${capitalize(ca.suit!)}, grounding this connection in ${domain(ca.suit!)}.`,
         ` 两张牌同属${suitNames[ca.suit!]}牌组，让这份联系落在${domain(ca.suit!)}之中。`,
       );
     }

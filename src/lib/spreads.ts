@@ -9,6 +9,10 @@ export const spreadName = (id: SpreadId, locale: Locale) => local(
   { five: 'Five-Card Reflection', three: 'Three-Card Spread', celtic: 'Celtic Cross', annual: 'The Next Twelve Months' }[id],
   { five: '五张牌：梳理当下', three: '三张牌：过去、现在与未来', celtic: '凯尔特十字牌阵', annual: '未来十二个月牌阵' }[id],
 );
+const monthFormat: Record<Locale, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }),
+  'zh-CN': new Intl.DateTimeFormat('zh-CN', { month: 'long', year: 'numeric' }),
+};
 const roles = {
   present: ['Present Situation', '当前处境', 'What needs your attention right now?', '此刻最需要你关注的是什么？'],
   challenge: ['Crossing Challenge', '阻碍与挑战', 'What is getting in the way or asking you to adjust?', '什么正在带来阻碍，或提醒你做出调整？'],
@@ -38,7 +42,7 @@ export function spreadPositions(locale: Locale, { spreadId = 'five', startMonth 
     let prompt = local(locale, ep, zp);
     if (spreadId === 'annual' && i < 12) {
       const [y, m] = (startMonth ?? currentMonth()).split('-').map(Number);
-      label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1 + i, 1));
+      label = monthFormat[locale].format(new Date(y, m - 1 + i, 1));
     }
     if (spreadId === 'celtic' && i === 5) {
       label = local(locale, 'Near Future', '近期发展');

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './Language';
-import { localizedCards, getCard } from '@/lib/locale';
 import type { HistorySummary } from '@/data/history-types';
 import { eyebrow, secondary, sectionWidth } from './ui';
 
@@ -40,11 +39,9 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
   if(query) directoryParams.set('q',query);
   if(category !== 'all') directoryParams.set('category',category);
   const suffix = directoryParams.size ? `?${directoryParams}` : '';
-  const filtered = localizedCards[locale].filter(card => {
-    const summary = summaries.find(s => s.id === card.id)!;
-    return (category === 'all' || card.arcana === category || card.suit === category) &&
-      `${getCard(card.id,'en').name} ${getCard(card.id,'zh-CN').name} ${summary.en} ${summary['zh-CN']}`.toLowerCase().includes(query.trim().toLowerCase());
-  });
+  const filtered = summaries.filter(({ arcana, suit, name, teaser }) =>
+    (category === 'all' || arcana === category || suit === category) &&
+      `${name.en} ${name['zh-CN']} ${teaser.en} ${teaser['zh-CN']}`.toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(() => {
     if (document.documentElement.dataset.reduced === "true") return;
     const change = results.current?.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
@@ -61,7 +58,7 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
       <h2 id="timeline-heading" className="font-display text-4xl">{t('Six Centuries, Many Ways of Seeing','六个世纪，不同的观看方式')}</h2>
       <p className="mt-4 max-w-2xl text-base leading-8 text-muted">{t('Tarot did not arrive with a single, fixed meaning. Games, printing, occult traditions, and individual artists each left their mark.','塔罗并非从一开始就有固定的意义。游戏、印刷、神秘学传统与艺术家，都在其中留下了痕迹。')}</p>
       <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{eras.map(([date,zhDate,title,zhTitle,text,zhText,id]) => <li key={id} className="border-t border-gold/40 pt-5">
-        <div className="flex items-center gap-4"><img src={getCard(id).image} alt="" width="60" height="100" loading="lazy" className="w-12 rounded-sm"/><span className={eyebrow}>{t(date,zhDate)}</span></div>
+        <div className="flex items-center gap-4"><img src={summaries.find(s => s.id === id)!.image} alt="" width="60" height="100" loading="lazy" className="w-12 rounded-sm"/><span className={eyebrow}>{t(date,zhDate)}</span></div>
         <h3 className="my-4 font-display text-2xl">{t(title,zhTitle)}</h3><p className="text-base leading-7 text-muted">{t(text,zhText)}</p>
       </li>)}</ol>
       <p className="mt-6 text-sm leading-7 text-muted">{t('The illustrations above are from our 1909 deck, used as visual guides to the timeline. Historical background: ','以上插图取自本站1909年牌组，作为时间线的视觉引导。历史背景：')}<a className="text-gold underline" href="https://www.themorgan.org/collection/tarot-cards">The Morgan Library & Museum</a>{' · '}<a className="text-gold underline" href="https://www.vam.ac.uk/articles/tarot-cards/">V&A</a>{' · '}<a className="text-gold underline" href="https://www.bnf.fr/fr/un-tarot-qui-rebat-les-cartes-collections">Bibliothèque nationale de France</a></p>
@@ -79,7 +76,7 @@ export function HistoryHub({ summaries }: { summaries: HistorySummary[] }) {
       <p aria-live="polite" className="mb-6 text-sm text-muted">{t(`${filtered.length} stories to discover`,`${filtered.length} 个故事等待发现`)}</p>
       <div ref={results} className="grid gap-x-16 gap-y-12 sm:grid-cols-2">{filtered.map(card=><Link key={card.id} href={`/history/${card.id}/${suffix}`} className="group flex items-start gap-6 border-t border-line pt-5 transition-colors hover:border-gold/60">
         <img src={card.image} alt="" width="90" height="150" loading="lazy" className="w-20 shrink-0 rounded-sm self-start"/>
-        <div className="min-w-0"><h3 className="font-display text-2xl text-parchment group-hover:text-gold">{card.name}</h3><p className="mt-3 text-base leading-7 text-muted">{summaries.find(s=>s.id===card.id)![locale]}</p><span className="mt-4 block text-sm text-gold">{t('Read the story →','阅读故事 →')}</span></div>
+        <div className="min-w-0"><h3 className="font-display text-2xl text-parchment group-hover:text-gold">{card.name[locale]}</h3><p className="mt-3 text-base leading-7 text-muted">{card.teaser[locale]}</p><span className="mt-4 block text-sm text-gold">{t('Read the story →','阅读故事 →')}</span></div>
       </Link>)}</div>
       {!filtered.length&&<div className="py-12"><h3 className="font-display text-3xl">{t('No Stories Found','没有找到故事')}</h3><p className="my-4 text-muted">{t('Try another name or explore the whole collection.','试试其他名称，或浏览完整故事集。')}</p><button onClick={()=>update('','all')} className={secondary}>{t('Show all stories','显示所有故事')}</button></div>}
     </section>

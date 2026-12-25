@@ -196,8 +196,6 @@ dialog.fullscreen-menu {
 .burn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .burn-canvas { display: none; } }
 .burn-canvas[hidden] { display: none; }
-.intention-layout { max-width: 52rem; margin-inline: auto; padding-block: clamp(1rem, 5vw, 4.5rem); }
-.intention-layout form { margin-top: clamp(2rem, 5vw, 5rem); }
 @media (max-width: 640px) {
   .landing { grid-template-columns: 1fr; align-content: center; padding-bottom: 2rem; gap: 1rem; }
   .landing-copy { order: 1; }
@@ -272,7 +270,7 @@ dialog:not(.fullscreen-menu)[open]::backdrop { background-color: rgb(16 16 15 / 
 .ritual-main { padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
 .ritual-title { font: 400 clamp(2.7rem, 7vw, 6rem)/.96 var(--font-display); letter-spacing: -.045em; text-wrap: balance; }
 .ritual-title:focus { outline: none; }
-.intention-layout { max-width: 44rem; padding-block: clamp(.5rem, 3vw, 2.75rem); }
+.intention-layout { max-width: 44rem; margin-inline: auto; padding-block: clamp(.5rem, 3vw, 2.75rem); }
 .ritual-form { max-width: 32rem; }
 .intention-layout .ritual-form { margin-top: clamp(1.5rem, 5vw, 3.75rem); }
 .ritual-fields > label { display: block; margin-bottom: .5rem; font-size: .875rem; }
@@ -366,7 +364,7 @@ dialog:not(.fullscreen-menu)[open]::backdrop { background-color: rgb(16 16 15 / 
 .report-card > summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; align-items: center; gap: .7rem; min-height: 64px; font-size: .875rem; padding-block: .7rem; }
 .report-card > summary strong { font: 500 clamp(1.4rem, 3.4vw, 2.55rem)/1 var(--font-display); overflow-wrap: anywhere; }
 .report-card > summary span:last-child::after { content: ' +'; color: var(--color-ember); }
-.report-card[open] > summary span:last-child::after { content: ' ?'; }
+.report-card[open] > summary span:last-child::after { content: ' −'; }
 @supports (interpolate-size: allow-keywords) {
   details { interpolate-size: allow-keywords; }
   details::details-content {

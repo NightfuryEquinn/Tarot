@@ -34,6 +34,7 @@ export function createCardScene(canvas: HTMLCanvasElement) {
   texture.colorSpace = SRGBColorSpace;
   const edge = new MeshBasicMaterial({ color: "#554c43" });
   const surface = new MeshBasicMaterial({ map: texture });
+  const faces = [edge, edge, edge, edge, surface, surface];
   const box = new BoxGeometry(1, 1, 1);
   const bent = new PlaneGeometry(1, 1, 1, 14);
   const bendMaterial = new MeshBasicMaterial({ map: texture, side: 2 });
@@ -64,14 +65,14 @@ export function createCardScene(canvas: HTMLCanvasElement) {
       const pose = poses[i];
       if (!pose) { meshes[i].visible = false; continue; }
       if (!meshes[i]) {
-        const mesh = new Mesh(box, [edge, edge, edge, edge, surface, surface]);
+        const mesh = new Mesh(box, faces);
         meshes[i] = mesh;
         scene.add(mesh);
       }
       const mesh = meshes[i];
       mesh.visible = true;
       mesh.geometry = pose.bend ? bent : box;
-      mesh.material = pose.bend ? bendMaterial : [edge, edge, edge, edge, surface, surface];
+      mesh.material = pose.bend ? bendMaterial : faces;
       mesh.position.set(pose.x - width / 2, height / 2 - pose.y, pose.z);
       mesh.scale.set(pose.width, pose.height, pose.bend ? pose.height : 1.6);
       mesh.rotation.set(pose.tilt ?? 0, pose.side ?? 0, -pose.angle);

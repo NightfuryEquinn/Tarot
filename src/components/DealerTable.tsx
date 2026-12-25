@@ -315,7 +315,7 @@ export function DealerTable({ reading, phase, round, reduced, onShuffled, onResh
                     browse(available >= 0 ? available : deck.findIndex((_, i) => i !== index && !selected.includes(i)), true);
                   } else if (keyboard) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("[data-reveal-ready]")?.focus());
                 }}>
-                <span className="fan-art" aria-hidden="true"><CardBack compact /></span>
+                <span className="fan-art" aria-hidden="true"><CardBack /></span>
               </button>
             );
           })}
@@ -341,7 +341,7 @@ export function DealerTable({ reading, phase, round, reduced, onShuffled, onResh
             {positions.map((position, index) => (
               <div key={position.id} className="chosen-position">
                 <span className="tray-slot" data-slot={index} data-filled={selected[index] !== undefined && inFlight !== index}>
-                  {selected[index] !== undefined && inFlight !== index ? <CardBack compact /> : index + 1}
+                  {selected[index] !== undefined && inFlight !== index ? <CardBack /> : index + 1}
                 </span>
                 <span>{position.label}</span>
               </div>

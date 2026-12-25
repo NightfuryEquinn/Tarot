@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { cards } from '@/data/cards';
+import { cards, type TarotCard } from '@/data/cards';
+import { getCard } from '@/lib/locale';
 import { histories, validateHistories } from '@/data/history';
 import { HistoryArticle } from '@/components/HistoryArticle';
+
+const historyCard = ({ id, image, name }: TarotCard) => ({ id, image, name: { en: name, 'zh-CN': getCard(id, 'zh-CN').name } });
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -16,6 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ cardId: s
 }
 export default async function CardHistoryPage({ params }: { params: Promise<{ cardId: string }> }) {
   const { cardId } = await params;
-  if (!cards.some(c => c.id === cardId)) notFound();
-  return <HistoryArticle cardId={cardId} story={histories[cardId]} />;
+  const index = cards.findIndex(c => c.id === cardId);
+  if (index < 0) notFound();
+  const previous = cards[index - 1], next = cards[index + 1];
+  return <HistoryArticle card={historyCard(cards[index])} previous={previous && historyCard(previous)}
+    next={next && historyCard(next)} story={histories[cardId]} />;
 }

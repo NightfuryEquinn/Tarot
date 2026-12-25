@@ -48,22 +48,7 @@ export function ReadingReport({
         delay: stagger(80), ease: "out(3)",
       });
     });
-    const animations: ReturnType<typeof animate>[] = [];
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.unobserve(entry.target);
-        animations.push(animate(entry.target, {
-          opacity: [.4, 1], y: [8, 0], duration: 800, ease: "out(3)",
-        }));
-      }
-    }, { threshold: 0.1 });
-    root.current.querySelectorAll("[data-scroll-enter]").forEach((node) => observer.observe(node));
-    return () => {
-      observer.disconnect();
-      animations.forEach((animation) => animation.revert());
-      scope.revert();
-    };
+    return () => { scope.revert(); };
   }, [reduced]);
   useEffect(() => {
     document.getElementById("reading")?.focus({ preventScroll: true });
@@ -119,7 +104,7 @@ export function ReadingReport({
               <summary>
                 <span>{positions[i].label}</span>
                 <strong>{card.name}</strong>
-                <span>{draw.reversed ? t("Reversed", "??") : t("Upright", "??")}</span>
+                <span>{draw.reversed ? t("Reversed", "逆位") : t("Upright", "正位")}</span>
               </summary>
               <article
                 className={

@@ -1,4 +1,4 @@
-/** Shared Tailwind recipes keep the visual language consistent without component CSS. */
+/** Shared Tailwind class recipes. */
 export const eyebrow =
   "text-sm font-semibold uppercase tracking-[0.12em] text-gold";
 export const primary =

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { preload } from "react-dom";
 
 import { LanguageProvider } from "@/components/Language";
 import { OfflineProvider } from "@/components/OfflineStatus";
@@ -8,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Midnight Arcana — A moment with the cards",
+    default: "Midnight Arcana — A Moment with the Cards",
     template: "%s · Midnight Arcana",
   },
   description:
@@ -29,6 +30,9 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  for (const font of ["cormorant-garamond-latin", "manrope-latin"]) {
+    preload(`/fonts/${font}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
   return (
     <html lang="en">
       <body className="relative isolate min-h-dvh">
