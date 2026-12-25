@@ -52,7 +52,7 @@ Version 2.1.0 pairs a three-color dark palette with local Cormorant Garamond and
 
 A shared Three.js renderer draws the riffle shuffle, curved fan, and card flights. Anime.js coordinates the card flights and motion between scenes. A lazy-loaded Three.js shader burns through an ink layer to reveal the card faces and headings. The same reading is usable with reduced motion or without WebGL. Lenis smooths wheel scrolling while touch scrolling remains native.
 
-Howler.js starts the local playlist when Start is pressed. Sound can be disabled before entry. The two MP3s under `public/audios` are supplied with the project and available after the offline download completes.
+Pressing Start plays the two local tracks in order and repeats the playlist. Sound can be disabled before entry. The MP3s under `public/audios` are available after the offline download completes.
 
 ## Content, state, and offline access
 

@@ -152,44 +152,49 @@ export function TarotExperience() {
         <main id="main" className={`${sectionWidth} ritual-main`}>
           {stage === "intention" && (
             <section id="ritual" ref={panel} className="intention-layout">
-              <h1 ref={title} tabIndex={-1} className="ritual-title">{t("What’s on your mind?", "此刻，有什么心事？")}</h1>
+              <h1 ref={title} tabIndex={-1} className="ritual-title">{t("What’s on Your Mind?", "此刻，有什么心事？")}</h1>
               <form className="ritual-form" onSubmit={event => { event.preventDefault(); shuffle(); }}>
-                <label htmlFor="intention">{t("Your question (optional)", "你的问题（可留空）")}</label>
-                <textarea id="intention" rows={2} maxLength={300} value={reading.question}
-                  onChange={event => dispatch({ type: "question", value: event.target.value })}
-                  placeholder={t("What would you like to reflect on?", "你想思考些什么？")} />
-                <p className="text-sm text-muted">{t("Your question stays on this device.", "你的问题只保存在此设备上。")}</p>
-                <Dropdown label={t("Choose a spread", "选择牌阵")} value={reading.spreadId}
-                  onChange={value => dispatch({ type: "spread", value })}
-                  options={spreadIds.map(value => ({ value, label: spreadName(value, locale) }))} />
-                <p className="spread-help text-sm text-muted">{
-                  reading.spreadId === "three" ? t("Past influences, the present, and a possible way forward.", "过去的影响、当下的处境与可能的方向。")
-                    : reading.spreadId === "five" ? t("Five perspectives on one situation.", "从五个角度梳理同一个处境。")
-                    : reading.spreadId === "celtic" ? t("Ten positions for a closer look at a complex question.", "用十个牌位深入探索复杂的问题。")
-                    : t("Twelve months and an overall guide.", "十二个月的主题与全年指引。")
-                }</p>
-                <button type="button" className="preference-toggle" aria-expanded={preferences} aria-controls="reading-preferences"
-                  onClick={() => setPreferences(value => !value)}>
-                  {t("Reading preferences", "解读偏好")} <span aria-hidden="true">+</span>
-                </button>
-                <div className="disclosure" data-expanded={preferences} id="reading-preferences" inert={!preferences}>
-                  <div className="disclosure-inner">
-                    <Dropdown<ReadingTopic | "auto"> label={t("Reading topic", "解读主题")} value={reading.topic ?? "auto"}
-                      onChange={value => dispatch({ type: "topic", value })}
-                      options={([
-                        ["auto", "Automatic", "自动识别"], ["general", "General", "综合"],
-                        ["relationships", "Relationships", "情感与关系"], ["work", "Work & study", "工作与学业"],
-                        ["finances", "Money & resources", "金钱与资源"], ["growth", "Personal growth", "个人成长"],
-                      ] as const).map(([value, en, zh]) => ({ value, label: t(en, zh) }))} />
-                    <label className="flex min-h-11 items-center gap-3 text-sm">
-                      <input type="checkbox" checked={reading.reversals} onChange={event => dispatch({ type: "reversals", value: event.target.checked })} />
-                      {t("Include reversed cards", "包含逆位牌")}
-                    </label>
-                    <PositionGuide spread={reading} />
+                <div className="ritual-fields">
+                  <label htmlFor="intention">{t("Your question (optional)", "你的问题（可留空）")}</label>
+                  <textarea id="intention" rows={2} maxLength={300} value={reading.question}
+                    onChange={event => dispatch({ type: "question", value: event.target.value })}
+                    placeholder={t("What would you like to reflect on?", "你想思考些什么？")} />
+                  <p className="text-sm text-muted">{t("Your question stays on this device.", "你的问题只保存在此设备上。")}</p>
+                  <Dropdown label={t("Choose a spread", "选择牌阵")} value={reading.spreadId}
+                    onChange={value => dispatch({ type: "spread", value })}
+                    options={spreadIds.map(value => ({ value, label: spreadName(value, locale) }))} />
+                  <p className="spread-help text-sm text-muted">{
+                    reading.spreadId === "three" ? t("Past influences, the present, and a possible way forward.", "过去的影响、当下的处境与可能的方向。")
+                      : reading.spreadId === "five" ? t("Five perspectives on one situation.", "从五个角度梳理同一个处境。")
+                      : reading.spreadId === "celtic" ? t("Ten positions for a closer look at a complex question.", "用十个牌位深入探索复杂的问题。")
+                      : t("Twelve months and an overall guide.", "十二个月的主题与全年指引。")
+                  }</p>
+                </div>
+                <div className="ritual-preferences">
+                  <h2 className="preference-heading">{t("Reading Preferences", "解读偏好")}</h2>
+                  <button type="button" className="preference-toggle" aria-expanded={preferences} aria-controls="reading-preferences"
+                    onClick={() => setPreferences(value => !value)}>
+                    {t("Reading Preferences", "解读偏好")} <span aria-hidden="true">{preferences ? "−" : "+"}</span>
+                  </button>
+                  <div className="disclosure" data-expanded={preferences} id="reading-preferences">
+                    <div className="disclosure-inner">
+                      <Dropdown<ReadingTopic | "auto"> label={t("Reading topic", "解读主题")} value={reading.topic ?? "auto"}
+                        onChange={value => dispatch({ type: "topic", value })}
+                        options={([
+                          ["auto", "Automatic", "自动识别"], ["general", "General", "综合"],
+                          ["relationships", "Relationships", "情感与关系"], ["work", "Work & study", "工作与学业"],
+                          ["finances", "Money & resources", "金钱与资源"], ["growth", "Personal growth", "个人成长"],
+                        ] as const).map(([value, en, zh]) => ({ value, label: t(en, zh) }))} />
+                      <label className="flex min-h-11 items-center gap-3 text-sm">
+                        <input type="checkbox" checked={reading.reversals} onChange={event => dispatch({ type: "reversals", value: event.target.checked })} />
+                        {t("Include reversed cards", "包含逆位牌")}
+                      </label>
+                      <PositionGuide spread={reading} />
+                    </div>
                   </div>
                 </div>
                 <button type="submit" className={`${primary} ritual-primary`} disabled={!ready}>
-                  {t("Shuffle cards", "洗牌")} <Icon name="arrow" size={17} />
+                  {t("Shuffle Cards", "洗牌")} <Icon name="arrow" size={17} />
                 </button>
               </form>
             </section>
@@ -197,7 +202,7 @@ export function TarotExperience() {
           {drawing && (
             <section ref={panel} className="ritual-table">
               <h1 ref={title} tabIndex={-1} className="ritual-title" aria-live="polite">
-                {stage === "shuffle" ? t("Shuffling the deck", "正在洗牌") : t("Choose your cards", "选择你的牌")}
+                {stage === "shuffle" ? t("Shuffling the Deck", "正在洗牌") : t("Choose Your Cards", "选择你的牌")}
               </h1>
               <p className="ritual-instructions text-sm text-muted">
                 {stage === "shuffle" ? t("Your deck will open in a moment.", "牌组即将展开。")
@@ -243,17 +248,21 @@ export function TarotExperience() {
                     </>}
                   </div>
                   <div className="reveal-actions">
-                    <button className={primary} onClick={() => busy ? finishReveal() : revealed && !remaining ? openReport() : revealNext()}>
-                      {busy ? t("Skip animation", "跳过动画") : !revealed ? t("Reveal card", "翻牌")
-                        : remaining ? t("Reveal next card", "翻开下一张") : t("View my reading", "查看我的解读")}
+                    <button className={primary} aria-disabled={busy} onClick={() => {
+                      if (revealLock.current) return;
+                      if (revealed && !remaining) openReport();
+                      else revealNext();
+                    }}>
+                      {!revealed ? t("Reveal Card", "翻牌")
+                        : remaining ? t("Reveal Next Card", "翻开下一张") : t("View My Reading", "查看我的解读")}
                       <Icon name="arrow" size={17} />
                     </button>
-                    {remaining > 1 && !busy && <button className={textButton} onClick={() => {
+                    {remaining > 1 && <button className={secondary} disabled={busy} onClick={() => {
                       dispatch({ type: "revealRemaining" });
                       openReport();
-                    }}>{t("Reveal remaining", "翻开其余的牌")}</button>}
+                    }}>{t("Reveal Remaining", "翻开其余的牌")}</button>}
                     {!reading.revealed.length && <button className={textButton} onClick={() => setStage("choose")}>
-                      {t("Back to cards", "返回选牌")}
+                      <span aria-hidden="true">←</span> {t("Back to Cards", "返回选牌")}
                     </button>}
                   </div>
                 </div>
@@ -272,7 +281,7 @@ export function TarotExperience() {
         <button className={iconButton} onClick={() => setNotice(null)} aria-label={t("Dismiss notice", "关闭提示")}><Icon name="close" /></button>
       </div>}
       <dialog onCancel={cancelDialog} ref={restart} className={dialogStyle} aria-labelledby="restart-title">
-        <h2 id="restart-title">{t("Start a new reading?", "开始新的解读？")}</h2>
+        <h2 id="restart-title">{t("Start a New Reading?", "开始新的解读？")}</h2>
         <p>{t("This clears your current cards and question.", "这会清除当前的牌阵与问题。")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <button className={primary} onClick={reset}>{t("Start a new reading", "开始新的解读")}</button>

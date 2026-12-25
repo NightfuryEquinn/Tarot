@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: "Midnight Arcana",
     statusBarStyle: "black-translucent",
   },
-  icons: { icon: "/icon.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icon.svg", apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180" } },
 };
 export const viewport: Viewport = {
   width: "device-width",

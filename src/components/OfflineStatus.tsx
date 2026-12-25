@@ -160,7 +160,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         </button>
         <Icon name="moon" size={34} />
         <h2 id="install-info-title">
-          {copy("A little space, always with you.")}
+          {copy("A Little Space, Always with You.")}
         </h2>
         <p>
           {copy(

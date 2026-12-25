@@ -83,9 +83,9 @@ export function CardLibrary() {
           {copy("THE RIDER–WAITE–SMITH COLLECTION")}
         </span>
         <h1>
-          {copy("Seventy-eight ways")}
+          {copy("Seventy-Eight Ways")}
           <br />
-          {copy("to see")} <em>{copy("a little differently.")}</em>
+          {copy("to see")} <em>{copy("a Little Differently.")}</em>
         </h1>
         <p>
           {copy("A language of symbols, stories, and everyday life.")}
@@ -215,7 +215,7 @@ export function CardLibrary() {
           }
         >
           <Icon name="search" size={32} />
-          <h2>{copy("No cards found.")}</h2>
+          <h2>{copy("No Cards Found.")}</h2>
           <p>
             {copy("Try a different name or feeling, or explore the full deck.")}
           </p>
@@ -238,7 +238,7 @@ export function CardLibrary() {
       >
         <Icon name="sun" size={33} />
         <div>
-          <h2>{copy("A century of stories.")}</h2>
+          <h2>{copy("A Century of Stories.")}</h2>
           <p>
             {copy(
               "Illustrated by Pamela Colman Smith under the direction of Arthur Edward Waite, the Rider–Waite–Smith deck first appeared in 1909. These original public-domain illustrations are preserved from the Roses & Lilies edition through Wikimedia Commons. Our interpretations are written for reflection, in the language of everyday life.",

@@ -89,6 +89,8 @@ export function RitualEntry({ children }: { children: ReactNode }) {
     {(entered || deepLink) && <div inert={transitioning}>{children}</div>}
     {showLanding && <main id={transitioning ? undefined : "main"} className="landing" data-transitioning={transitioning} ref={scene}>
       <div className="landing-copy">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="landing-mark" src="/icon.svg" width="100" height="100" alt="" />
         <h1 className="landing-title">
           Midnight <em>Arcana</em>
           {!reduced && !leaving && <BurnReveal duration={1600} />}

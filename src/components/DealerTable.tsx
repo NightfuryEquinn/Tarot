@@ -326,11 +326,7 @@ export function DealerTable({ reading, phase, round, reduced, onShuffled, onResh
           </div>
         )}
       </div>
-      {phase === "shuffle" ? (
-        <div className="table-actions">
-          <button className={secondary} onClick={() => done.current()}>{t("Skip animation", "跳过动画")}</button>
-        </div>
-      ) : (
+      {phase === "choose" && (
         <>
           <div className="fan-navigation">
             <button className={textButton} type="button" disabled={inView.first <= 0} onClick={() => browse(inView.first - 1)} aria-label={t("Browse previous cards", "浏览前面的牌")}>←</button>

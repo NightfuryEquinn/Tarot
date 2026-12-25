@@ -1,4 +1,5 @@
 "use client";
+import { titleCase } from "@/lib/titleCase";
 import { type SpreadContext } from '@/lib/spreads';
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
@@ -78,7 +79,7 @@ export function ReadingReport({
       >
         <span className={eyebrow}>{copy("02 / YOUR READING")}</span>
         <h1 className="relative mb-10 mt-4 w-fit font-display text-4xl leading-tight sm:text-6xl">
-          {copy("The threads")} <em>{copy("between the cards.")}</em>
+          {copy("The Threads")} <em>{copy("Between the Cards.")}</em>
           {!reduced && <BurnReveal duration={800} />}
         </h1>
         <SpreadDiagram spread={spread} draws={draws} />
@@ -215,19 +216,19 @@ export function ReadingReport({
                       ? copy("A SHARED THREAD")
                       : copy("ACROSS THE SPREAD")}
               </span>
-              <h3>{connection.title}</h3>
+              <h3>{locale === "en" ? titleCase(connection.title) : connection.title}</h3>
               <p>{connection.text}</p>
             </article>
           ))}
         </div>
         <div className="mt-10 grid gap-6 border-y border-line bg-gold/[0.025] py-8 sm:grid-cols-2 sm:gap-10">
           <div>
-            <h2 className={eyebrow}>{t("ONE NEXT STEP", "下一小步")}</h2>
+            <h2 className={eyebrow.replace("uppercase ", "")}>{t("One Next Step", "下一小步")}</h2>
             <p className="mt-4 text-base leading-7 text-parchment">{reading.nextStep}</p>
             <p className="mt-3 text-sm leading-7 text-muted">{reading.context.lens}</p>
           </div>
           <div>
-            <h2 className={eyebrow}>{t("A QUESTION TO KEEP", "留给自己的问题")}</h2>
+            <h2 className={eyebrow.replace("uppercase ", "")}>{t("A Question to Keep", "留给自己的问题")}</h2>
             <p className="mt-4 text-base leading-7 text-parchment">{reading.reflection}</p>
           </div>
         </div>
@@ -238,9 +239,9 @@ export function ReadingReport({
         >
           <span>✧</span>
           <h3>
-            {copy("The cards offer a perspective.")}
+            {copy("The Cards Offer a Perspective.")}
             <br />
-            <em>{copy("The next step is yours.")}</em>
+            <em>{copy("The Next Step Is Yours.")}</em>
           </h3>
           <button className={textButton} onClick={onRestart}>
             {t("Start a new reading", "开始新的解读")}
@@ -260,7 +261,7 @@ export function ReadingReport({
           <div>
             <span className={eyebrow}>{copy("03 / LEARN THE LANGUAGE")}</span>
             <h2>
-              {copy("Every card holds")} <em>{copy("a story.")}</em>
+              {copy("Every Card Holds")} <em>{copy("a Story.")}</em>
             </h2>
           </div>
           <Link href="/cards/" className={textButton}>
@@ -338,9 +339,9 @@ export function ReadingReport({
             <Icon name="moon" size={35} />
             <span className={eyebrow}>{copy("A NOTE ON READING")}</span>
             <h3>
-              {copy("A mirror,")}
+              {copy("A Mirror,")}
               <br />
-              <em>{copy("with many angles.")}</em>
+              <em>{copy("with Many Angles.")}</em>
             </h3>
             <p>
               {copy(
@@ -359,7 +360,7 @@ export function ReadingReport({
         className={`${sectionWidth} mt-10 [&_summary]:min-h-11 [&_summary]:py-3 [&_summary]:text-sm [&_summary]:text-gold [&_p]:max-w-3xl [&_p]:pt-3 [&_p]:text-sm [&_p]:leading-7 [&_p]:text-muted`}
       >
         <details>
-          <summary>{copy("How to read your spread")}</summary>
+          <summary>{copy("How to Read Your Spread")}</summary>
           <p>
             {copy(
               "Major Arcana cards point to bigger life themes; Minor Arcana cards show how those themes play out in everyday life. Each position gives the card a specific question to answer. Reversed cards suggest energy that is turned inward, delayed, pushed too far, or ready to let go. Read the cards together and keep what helps you.",

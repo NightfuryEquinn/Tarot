@@ -1,10 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { animate, stagger } from "animejs";
-import { Howl } from "howler";
 import Lenis from "lenis";
 import { useLanguage, LanguageSwitch } from "./Language";
 import { OfflineStatus } from "./OfflineStatus";
@@ -33,7 +32,10 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menuAnimation = useRef<ReturnType<typeof animate> | null>(null);
-  const player = useRef<{ howl: Howl; index: number; id?: number } | null>(null);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const track = useRef(0);
+  const attempt = useRef(0);
+  const fadeFrame = useRef(0);
   const requested = useRef(false);
   const reduced = gentle || systemReduced;
   useEffect(() => { document.documentElement.dataset.reduced = String(reduced); }, [reduced]);
@@ -83,49 +85,52 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
     };
   }, [reduced]);
 
-  function play(index = 0, fadeIn = false) {
+  const pause = useCallback(() => {
+    attempt.current++;
+    cancelAnimationFrame(fadeFrame.current);
+    player.current?.pause();
+  }, []);
+
+  const play = useCallback(function play(fadeIn = false) {
+    let audio = player.current;
+    if (!audio) {
+      audio = new Audio();
+      player.current = audio;
+      const element = audio;
+      element.onended = () => {
+        track.current = (track.current + 1) % tracks.length;
+        element.src = tracks[track.current];
+        if (requested.current && !document.hidden) play();
+      };
+      element.src = tracks[track.current];
+    }
+
     requested.current = true;
     setSound("starting");
-    if (player.current?.index === index) {
-      const track = player.current;
-      track.id = track.howl.play(track.id);
-      return;
-    }
-    player.current?.howl.unload();
-    const fail = () => {
-      if (player.current?.howl !== howl) return;
-      player.current = null;
-      howl.unload();
+    const currentAttempt = ++attempt.current;
+    const element = audio;
+    cancelAnimationFrame(fadeFrame.current);
+    element.volume = fadeIn ? 0 : volume;
+    void element.play().then(() => {
+      if (currentAttempt !== attempt.current) return;
+      setSound("playing");
+      if (!fadeIn) return;
+      const start = performance.now();
+      const fade = (now: number) => {
+        const progress = Math.min(1, (now - start) / 2500);
+        element.volume = progress * volume;
+        if (progress < 1) fadeFrame.current = requestAnimationFrame(fade);
+      };
+      fadeFrame.current = requestAnimationFrame(fade);
+    }).catch(() => {
+      if (currentAttempt !== attempt.current) return;
       requested.current = false;
       setSound("failed");
-    };
-    let shouldFade = fadeIn;
-    const howl = new Howl({
-      src: [tracks[index]],
-      html5: true,
-      volume: fadeIn ? 0 : volume,
-      onplay: (id) => {
-        if (!requested.current || document.hidden) {
-          howl.pause(id);
-          return;
-        }
-        setSound("playing");
-        if (shouldFade) {
-          shouldFade = false;
-          howl.fade(0, volume, 2500, id);
-        } else howl.volume(volume, id);
-      },
-      onend: () => {
-        if (requested.current) play((index + 1) % tracks.length);
-      },
-      onloaderror: fail,
-      onplayerror: fail,
     });
-    player.current = { howl, index, id: howl.play() };
-  }
+  }, []);
 
   function enter() {
-    if (!entered && sound === "ready") play(0, true);
+    if (!entered && sound === "ready") play(true);
     setEntered(true);
   }
 
@@ -136,32 +141,38 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
     }
     if (requested.current) {
       requested.current = false;
-      player.current?.howl.pause(player.current.id);
+      pause();
       setSound("off");
     } else {
-      play(player.current?.index);
+      if (player.current?.error) player.current.load();
+      play();
     }
   }
 
   useEffect(() => {
     const onVisibility = () => {
-      const track = player.current;
-      if (!requested.current || !track) return;
+      if (!requested.current) return;
       if (document.hidden) {
-        track.howl.pause(track.id);
+        pause();
         setSound("starting");
-      } else if (!track.howl.playing(track.id)) {
-        track.id = track.howl.play(track.id);
+      } else {
+        play();
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       requested.current = false;
-      player.current?.howl.unload();
+      pause();
+      const audio = player.current;
       player.current = null;
+      if (audio) {
+        audio.onended = null;
+        audio.removeAttribute("src");
+        audio.load();
+      }
     };
-  }, []);
+  }, [pause, play]);
 
   function closeMenu(immediate = false, after?: () => void) {
     const dialog = menu.current;
@@ -227,9 +238,9 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
         <div className="menu-content">
           <nav aria-label={t("Main navigation", "主导航")}>
             {[
-              ["/#ritual", t("The ritual", "开始解读")],
-              ["/cards/", t("The deck", "牌库")],
-              ["/history/", t("History & stories", "历史与故事")],
+              ["/#ritual", t("The Ritual", "开始解读")],
+              ["/cards/", t("The Deck", "牌库")],
+              ["/history/", t("History & Stories", "历史与故事")],
               ["/cards/#credits", t("Credits", "鸣谢")],
             ].map(([href, label]) => (
               <Link key={href} data-menu-item href={href} onClick={event => {

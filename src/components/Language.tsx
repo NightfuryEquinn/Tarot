@@ -53,8 +53,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.title =
       locale === "en"
         ? pathname.startsWith("/cards")
-          ? "The deck · Midnight Arcana"
-          : "Midnight Arcana — A moment with the cards"
+          ? "The Deck · Midnight Arcana"
+          : "Midnight Arcana — A Moment with the Cards"
         : pathname.startsWith("/cards")
           ? "塔罗牌库 · 午夜塔罗"
           : "午夜塔罗 — 与牌相伴的片刻";
