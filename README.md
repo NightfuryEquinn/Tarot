@@ -46,6 +46,10 @@ The first visit downloads the whole site, including artwork and music (about 24 
 
 To install on iOS, use Safari → Share → Add to Home Screen.
 
+## License
+
+The code is under the [MIT License](LICENSE). The background music is not: it was made with Suno's free plan and is for **personal, non-commercial use only**. Remove or replace the files in `public/audios/` before any commercial use.
+
 ## Credits
 
 Illustrated by Pamela Colman Smith under the direction of Arthur Edward Waite, 1909. Artwork, font, and music sources are in [ASSET_SOURCES.md](ASSET_SOURCES.md).
