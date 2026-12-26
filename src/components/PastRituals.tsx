@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cancelDialog, closeDialog } from "@/lib/dialogMotion";
-import { saveChat } from "@/lib/chat";
+import { deleteChat } from "@/lib/chat";
 import { getCard } from "@/lib/locale";
 import { deleteRitual, loadRituals, type PastRitual } from "@/lib/pastRituals";
 import { spreadName } from "@/lib/spreads";
@@ -44,7 +44,7 @@ export function PastRituals() {
       <h1 ref={heading} tabIndex={-1} className="ritual-title">{t("Past Rituals", "过往解读")}</h1>
       <p className="mt-4 text-base leading-7 text-muted">{failed
         ? t("This browser is blocking saved data, so past rituals cannot be shown.", "此浏览器阻止了数据保存，无法显示过往解读。")
-        : t("Finished readings are saved on this device only. Clearing browser data removes them.", "完成的解读只保存在此设备上。清除浏览器数据会将其删除。")}</p>
+        : t("Finished readings are saved on this device. If you use AI chat, it can see all of them. Clearing browser data removes them.", "完成的解读保存在此设备上。如果你使用 AI 聊天，它可以看到全部解读。清除浏览器数据会将其删除。")}</p>
       {!rituals.length ? !failed && <div className="mt-12 border-t border-line pt-10">
         <p className="text-lg">{t("Nothing here yet. Your next finished reading will appear here.", "这里还没有内容。完成下一次解读后，就会出现在这里。")}</p>
         <Link href="/#ritual" className={`${primary} mt-7`}>{t("Begin a reading", "开始解读")}</Link>
@@ -67,7 +67,7 @@ export function PastRituals() {
       <p>{t("This cannot be undone.", "删除后无法恢复。")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button className={primary} onClick={() => {
-          try { if (doomed) { deleteRitual(doomed.time); saveChat(doomed, []); } refresh(); }
+          try { if (doomed) { deleteRitual(doomed.time); deleteChat(doomed); } refresh(); }
           catch { setFailed(true); }
           closeDialog(confirm.current);
           heading.current?.focus({ preventScroll: true });

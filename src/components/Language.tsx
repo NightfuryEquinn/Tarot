@@ -48,6 +48,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       document.querySelector('meta[name=description]')?.setAttribute('content', locale === 'en' ? 'Look back at the readings saved on this device.' : '回顾保存在此设备上的解读。');
       return;
     }
+    if (pathname.startsWith('/terms')) {
+      document.title = locale === 'en' ? 'Terms & Privacy · Midnight Arcana' : '条款与隐私 · 午夜塔罗';
+      document.querySelector('meta[name=description]')?.setAttribute('content', locale === 'en' ? 'Terms of use, disclaimers, and how your data is handled.' : '使用条款、免责声明，以及数据处理方式。');
+      return;
+    }
     if (pathname === '/history' || pathname === '/history/') {
       document.title = locale === 'en' ? 'History & Stories · Midnight Arcana' : '历史与故事 · 午夜塔罗';
       document.querySelector('meta[name=description]')?.setAttribute('content', locale === 'en' ? 'Discover the history, art, and symbolism behind all 78 tarot cards.' : '探索78张塔罗牌背后的历史、艺术与象征。');

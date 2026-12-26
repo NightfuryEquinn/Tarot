@@ -243,8 +243,8 @@ export function CardLibrary() {
           </p>
           <p className="mt-4">
             {t(
-              "Background music was made with Suno’s free plan. This is a personal, non-commercial website.",
-              "背景音乐由 Suno 免费版生成。本网站为个人非商业网站。",
+              "Background music was made with Suno’s free plan. AI chat replies come from an open model run by Groq and can be wrong. This is a personal, non-commercial website.",
+              "背景音乐由 Suno 免费版生成。AI 聊天的回复来自 Groq 运行的开放模型，可能出错。本网站为个人非商业网站。",
             )}
           </p>
           <div
@@ -259,6 +259,7 @@ export function CardLibrary() {
             >
               {copy("Artwork & provenance ↗")}
             </a>
+            <Link href="/terms/">{t("Terms & Privacy", "条款与隐私")}</Link>
             <a href="/cards/sources.json">{copy("Per-card source records")}</a>
             <Link href="/#ritual">
               {copy("Begin a reading")}

@@ -263,6 +263,7 @@ export function ExperienceShell({ children }: { children: ReactNode }) {
               }}>
               {reduced ? t("Motion reduced", "已减少动效") : t("Reduce motion", "减少动效")}
             </button>
+            <Link href="/terms/" className="corner-button">{t("Terms & Privacy", "条款与隐私")}</Link>
             <OfflineStatus />
           </div>
         </div>

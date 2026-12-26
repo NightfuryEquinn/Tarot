@@ -23,8 +23,8 @@ const rules = (locale: Body['locale']) => `You are the reader in Midnight Arcana
 export function parseBody(value: unknown): Body | null {
   const { locale, context, messages } = (value ?? {}) as Record<string, unknown>;
   if (locale !== 'en' && locale !== 'zh-CN') return null;
-  if (typeof context !== 'string' || !context || context.length > 8000) return null;
-  if (!Array.isArray(messages) || !messages.length || messages.length > 7) return null;
+  if (typeof context !== 'string' || !context || context.length > 12000) return null;
+  if (!Array.isArray(messages) || !messages.length || messages.length > 9) return null;
   const valid = messages.every(m => m && (m.role === 'user' || m.role === 'assistant')
     && typeof m.content === 'string' && m.content.trim() && m.content.length <= (m.role === 'user' ? 300 : 1500));
   if (!valid || messages[messages.length - 1].role !== 'user') return null;
