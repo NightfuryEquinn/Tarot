@@ -75,7 +75,7 @@ export const interfaceChinese = {
   'Preview mode': '预览模式',
   'Close installation information': '关闭安装说明',
   'A Little Space, Always with You.': '一方小小空间，随时相伴。',
-  'All 78 cards and their meanings are saved on this device once the indicator reads “Ready offline.” Your questions and past rituals stay in this browser.': '当状态显示“离线内容已就绪”时，全部78张牌及中英双语牌义都已保存在此设备上。你的问题与过往解读只保存在此浏览器中。',
+  'All 78 cards and their meanings are saved on this device once the indicator reads “Ready offline.” Your questions and past rituals stay in this browser unless you use AI chat.': '当状态显示“离线内容已就绪”时，全部78张牌及中英双语牌义都已保存在此设备上。除非使用 AI 聊天，你的问题与过往解读只保存在此浏览器中。',
   'To install: use your browser’s': '安装时，请使用浏览器的',
   'Install app': '安装应用',
   'option. On iPhone or iPad, open Safari’s Share menu and choose': '选项。在iPhone或iPad上，打开Safari的分享菜单，然后选择',

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { animate, createScope, stagger } from "animejs";
 import { SpreadDiagram } from "./SpreadDiagram";
 import { BurnReveal } from "./BurnReveal";
+import { ReadingChat } from "./ReadingChat";
 import { useLanguage } from "./Language";
 import { getCard } from "@/lib/locale";
 import { Icon } from "./Icon";
@@ -216,6 +217,7 @@ export function ReadingReport({
             <p className="mt-4 text-base leading-7 text-parchment">{reading.reflection}</p>
           </div>
         </div>
+        <ReadingChat draws={draws} question={question} spread={spread} />
         <div
           className={
             "py-16 text-center sm:py-24 [&>span]:text-3xl [&>span]:text-gold [&>h3]:my-7 [&>h3]:font-display [&>h3]:text-2xl [&>h3]:leading-tight sm:[&>h3]:text-4xl"
