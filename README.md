@@ -38,7 +38,7 @@ AI chat needs Vercel; the free Hobby plan is enough. On other hosts and in `npm 
 2. Add it to the Vercel project as `GROQ_API_KEY` for Preview and Production, then redeploy. Never commit it.
 3. In the Vercel firewall, add a rate limit for `/api/chat`, such as 10 requests per 10 minutes per IP.
 
-All visitors share the key's free quota. Expect roughly 40–80 AI replies a day; check the current limits in the Groq console. When the quota runs out, the offline engine answers until Groq accepts requests again.
+All visitors share the key's free quota. In December 2026 that was 100 requests a day and 8,000 tokens a minute; check the current limits in the Groq console. When the quota runs out, the offline engine answers until Groq accepts requests again.
 
 The model and address are constants in `api/chat.ts`. Any service with an OpenAI-compatible API can replace them; update the consent text in `ReadingChat.tsx` too.
 
