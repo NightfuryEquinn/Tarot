@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cancelDialog, closeDialog } from "@/lib/dialogMotion";
+import { saveChat } from "@/lib/chat";
 import { getCard } from "@/lib/locale";
 import { deleteRitual, loadRituals, type PastRitual } from "@/lib/pastRituals";
 import { spreadName } from "@/lib/spreads";
@@ -66,7 +67,7 @@ export function PastRituals() {
       <p>{t("This cannot be undone.", "删除后无法恢复。")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button className={primary} onClick={() => {
-          try { if (doomed) deleteRitual(doomed.time); refresh(); }
+          try { if (doomed) { deleteRitual(doomed.time); saveChat(doomed, []); } refresh(); }
           catch { setFailed(true); }
           closeDialog(confirm.current);
           heading.current?.focus({ preventScroll: true });

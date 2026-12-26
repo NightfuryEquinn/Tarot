@@ -173,7 +173,7 @@ export function TarotExperience() {
                     onChange={event => dispatch({ type: "question", value: event.target.value })}
                     placeholder={t("What would you like to reflect on?", "你想思考些什么？")} />
                   <p id="intention-note" className="field-note text-sm text-muted">
-                    <span>{t("Your question stays on this device.", "你的问题只保存在此设备上。")}</span>
+                    <span>{t("Your question stays on this device unless you use AI chat.", "除非使用 AI 聊天，你的问题只保存在此设备上。")}</span>
                     {reading.question.length >= 240 && <span>{reading.question.length}/300</span>}
                   </p>
                   <Dropdown label={t("Choose a spread", "选择牌阵")} value={reading.spreadId}
