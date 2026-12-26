@@ -2,15 +2,17 @@ import {
   BoxGeometry, CanvasTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry,
   Scene, SRGBColorSpace,
 } from "three";
+import { monogram } from "./monogram";
 import { retainRenderer } from "./webglRenderer";
 
 export function createCardScene(canvas: HTMLCanvasElement) {
   const output = canvas.getContext("2d");
   if (!output) throw new Error("Canvas unavailable");
   const paper = document.createElement("canvas");
-  paper.width = 192;
-  paper.height = 320;
+  paper.width = 384;
+  paper.height = 640;
   const ink = paper.getContext("2d")!;
+  ink.scale(2, 2);
   ink.fillStyle = "#1b1b19";
   ink.fillRect(0, 0, 192, 320);
   ink.strokeStyle = "#e8e3d866";
@@ -22,13 +24,17 @@ export function createCardScene(canvas: HTMLCanvasElement) {
     ink.fillStyle = "#e8e3d80b";
     ink.fillRect((i * 1013) % 191, (i * 1877) % 319, 1, 2);
   }
-  ink.strokeStyle = "#e8e3d8aa";
-  ink.lineWidth = 3;
-  ink.beginPath();
-  ink.ellipse(96, 157, 55, 58, -0.48, 0.28, 5.78);
-  ink.stroke();
-  ink.fillStyle = "#c9583f";
-  ink.fillRect(125, 198, 7, 7);
+  // Same size and center as .ink-monogram in globals.css.
+  ink.translate(96, 160);
+  ink.scale(1.95, 1.95);
+  ink.translate(-51.5, -50);
+  ink.lineCap = ink.lineJoin = "round";
+  const inks = { ember: "#c9583f", parchment: "#e8e3d8", gap: "#1b1b19" };
+  for (const [path, color, width] of monogram) {
+    ink.strokeStyle = inks[color];
+    ink.lineWidth = width;
+    ink.stroke(new Path2D(path));
+  }
 
   const texture = new CanvasTexture(paper);
   texture.colorSpace = SRGBColorSpace;

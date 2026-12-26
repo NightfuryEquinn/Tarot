@@ -202,18 +202,7 @@ dialog.fullscreen-menu {
   background: var(--color-panel);
 }
 .ink-card::before { content: ""; position: absolute; inset: 5%; border: 1px solid color-mix(in srgb, var(--color-parchment) 10%, transparent); }
-.ink-circle {
-  position: absolute;
-  left: 20%;
-  top: 32%;
-  width: 60%;
-  aspect-ratio: 1;
-  border: max(1px, .13em) solid color-mix(in srgb, var(--color-parchment) 55%, transparent);
-  border-right-color: transparent;
-  border-radius: 48% 52% 45% 55% / 50% 49% 51% 50%;
-  transform: rotate(-33deg);
-}
-.ink-mark { position: absolute; left: 65%; top: 61%; width: 4%; aspect-ratio: 1; background: var(--color-ember); transform: rotate(7deg); }
+.ink-monogram { position: absolute; inset: 0; width: 64%; height: auto; margin: auto; }
 .burn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .burn-canvas { display: none; } }
 .burn-canvas[hidden] { display: none; }
